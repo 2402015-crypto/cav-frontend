@@ -5,6 +5,7 @@ import CatalogManager from '@/components/admin/CatalogManager.vue'
 import ConfirmModal from '@/components/admin/ConfirmModal.vue'
 import { catalogDefinitions } from '@/services/api/catalogos'
 import { useCatalogosStore } from '@/stores/catalogos'
+import { capitalizeFirstLetter } from '@/utils/text'
 
 const store = useCatalogosStore()
 const catalogKeys = Object.keys(catalogDefinitions)
@@ -62,7 +63,7 @@ async function addRecord() {
   saving.value = true
   feedback.value = ''
   try {
-    await store.create(selectedKey.value, newName.value.trim())
+    await store.create(selectedKey.value, capitalizeFirstLetter(newName.value.trim()))
     newName.value = ''
     await refreshSearch()
   } catch (error) {
@@ -88,7 +89,7 @@ async function saveEdit() {
   saving.value = true
   feedback.value = ''
   try {
-    await store.update(selectedKey.value, editingId.value, editingName.value.trim())
+    await store.update(selectedKey.value, editingId.value, capitalizeFirstLetter(editingName.value.trim()))
     cancelEdit()
     await refreshSearch()
   } catch (error) {
@@ -155,8 +156,8 @@ onMounted(async () => {
       :loading="store.loading[selectedKey]"
       :saving="saving"
       @update:search="search = $event"
-      @update:new-name="newName = $event"
-      @update:editing-name="editingName = $event"
+      @update:new-name="newName = capitalizeFirstLetter($event)"
+      @update:editing-name="editingName = capitalizeFirstLetter($event)"
       @add="addRecord"
       @edit="startEdit"
       @save-edit="saveEdit"
