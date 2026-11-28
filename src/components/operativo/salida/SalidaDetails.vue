@@ -13,7 +13,13 @@ const isTransporter = computed(() => typeName.value.includes('transportadora'))
 const isTaxi = computed(() => typeName.value.includes('taxi'))
 const isProvider = computed(() => typeName.value.includes('proveedor'))
 const isCollaborator = computed(() => !isTransporter.value && !isTaxi.value && !isProvider.value)
-const typeLabel = computed(() => typeName.value.includes('general') || typeName.value.includes('colaborador') ? 'Colaborador' : props.record.tipoVisitante || 'Visitante')
+const typeLabel = computed(() => {
+  if (typeName.value.includes('transport')) return 'Transportadora'
+  if (typeName.value.includes('taxi')) return 'Taxi'
+  if (typeName.value.includes('proveedor')) return 'Proveedor'
+  if (typeName.value.includes('general') || typeName.value.includes('colaborador')) return 'Colaborador'
+  return props.record.tipoVisitante || 'Visitante'
+})
 const observationsChanged = computed(() => observations.value !== (props.record.observaciones || ''))
 
 const entryTime = computed(() => formatDate(props.record.fechaEntrada))
@@ -66,7 +72,7 @@ async function saveObservations() {
     <header class="exit-details-card__hero">
       <small>PLACA</small>
       <strong>{{ record.placa }}</strong>
-      <div><span>◉&nbsp; {{ typeLabel }}</span><span>●&nbsp; Dentro del hotel</span></div>
+      <div><span>◉&nbsp; {{ typeLabel }}</span><span :class="{ 'exit-details-card__status--outside': record.fechaSalida }">●&nbsp; {{ record.fechaSalida ? 'Fuera del hotel' : 'Dentro del hotel' }}</span></div>
     </header>
     <div class="exit-details-card__body">
       <section class="exit-detail-block exit-detail-block--conductor">

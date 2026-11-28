@@ -1072,6 +1072,11 @@
   color: #24784a;
 }
 
+.exit-details-card__hero div span.exit-details-card__status--outside {
+  background: #f6ddd8;
+  color: #8f493e;
+}
+
 .exit-details-card__body {
   padding: 14px 16px 0;
 }

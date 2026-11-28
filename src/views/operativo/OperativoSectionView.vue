@@ -30,6 +30,13 @@ function visitorType(value) {
   return 'Colaborador'
 }
 
+function iconPath(type) {
+  if (type === 'Taxi') return '<rect x="4" y="5" width="16" height="12" rx="2"/><path d="M7 17v2m10-2v2M4 12h16M8 5l1-2h6l1 2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/>'
+  if (type === 'Proveedor') return '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'
+  if (type === 'Colaborador') return '<circle cx="12" cy="8" r="3"/><path d="M5 20c.8-3.4 3-5 7-5s6.2 1.6 7 5"/>'
+  return '<path d="M3 16V6a2 2 0 0 1 2-2h10l5 5v7M3 16h18M6 18.5a2 2 0 1 0 4 0M16 18.5a2 2 0 1 0 4 0"/>'
+}
+
 function movement(record) {
   return {
     ...record,
@@ -141,7 +148,7 @@ onBeforeUnmount(() => window.clearInterval(refreshTimer))
         <article v-for="record in visibleMovements()" v-else :key="`${record.idRegistro}-${record.fecha}`" class="dashboard-movement" tabindex="0" @click="openMovement(record)" @keydown.enter="openMovement(record)">
           <svg v-if="movement(record).isExit" class="dashboard-movement__exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5M20 12H10M16 8l4 4-4 4" /></svg>
           <svg v-else class="dashboard-movement__entry" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5M4 12h10M10 8l4 4-4 4" /></svg>
-          <div><div class="dashboard-movement__title"><strong>{{ record.placa || 'Sin placa' }}</strong><em>{{ movement(record).type }}</em></div><span>{{ record.conductor || 'N/A' }}<template v-if="movement(record).related"> · {{ movement(record).related }}</template></span></div>
+          <div><div class="dashboard-movement__title"><strong>{{ record.placa || 'Sin placa' }}</strong><em><svg viewBox="0 0 24 24" aria-hidden="true" v-html="iconPath(movement(record).type)" /><span>{{ movement(record).type }}</span></em></div><span>{{ record.conductor || 'N/A' }}<template v-if="movement(record).related"> · {{ movement(record).related }}</template></span></div>
           <time><strong>{{ formatTime(movement(record).timestamp) }}</strong><span>{{ movement(record).isExit ? 'Salida' : 'Entrada' }}</span></time>
         </article>
         <button v-if="dashboard.movimientos?.length > 5" class="dashboard-more" type="button" @click="showAllMovements = !showAllMovements">
