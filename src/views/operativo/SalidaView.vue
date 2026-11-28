@@ -41,6 +41,10 @@ function completeRegistration(value) {
   nextTick(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }))
 }
 
+function updateRecord(value) {
+  record.value = { ...record.value, ...value }
+}
+
 function returnFromDetails() {
   detailsOpen.value = false
 }
@@ -76,6 +80,7 @@ onMounted(() => {
     </template>
     <SalidaSuccessView v-else :record="record" @panel="reset" />
     <VehicleDetailsModal v-if="detailsOpen && record" :record="record"
-      @close="returnFromDetails" @registered="completeRegistration" />
+      @close="returnFromDetails" @registered="completeRegistration"
+      @observations-updated="updateRecord" />
   </section>
 </template>

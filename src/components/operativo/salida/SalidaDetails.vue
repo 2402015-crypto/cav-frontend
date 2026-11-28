@@ -4,7 +4,7 @@ import { registerExit, updateExitObservations } from '@/services/api/salidas'
 import { capitalizeFirstLetter } from '@/utils/text'
 
 const props = defineProps({ record: { type: Object, required: true } })
-const emit = defineEmits(['registered', 'back'])
+const emit = defineEmits(['registered', 'observations-updated', 'back'])
 const observations = ref(capitalizeFirstLetter(props.record.observaciones || ''))
 const observationsSaving = ref(false)
 const saving = ref(false)
@@ -62,7 +62,7 @@ async function saveObservations() {
     observations.value = capitalizeFirstLetter(observations.value)
     const response = await updateExitObservations(props.record.idRegistro, observations.value)
     observations.value = capitalizeFirstLetter(response.data.data.observaciones || '')
-    emit('registered', response.data.data)
+    emit('observations-updated', response.data.data)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible actualizar las observaciones.'
   } finally {

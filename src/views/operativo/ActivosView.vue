@@ -163,7 +163,8 @@ onBeforeUnmount(() => {
       </div>
 
       <VehicleDetailsModal v-if="selectedRecord" :record="selectedRecord"
-        @close="selectedRecord = null" @registered="handleRecordUpdated" />
+        @close="selectedRecord = null" @registered="handleRecordUpdated"
+        @observations-updated="handleRecordUpdated" />
 
       <ConfirmModal :open="Boolean(confirmRecord)" variant="operative" title="¿Registrar salida?"
         :message="confirmRecord ? `Se registrará la salida de ${confirmRecord.placa}.` : ''"

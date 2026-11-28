@@ -180,6 +180,6 @@ onBeforeUnmount(() => {
       </article>
     </section>
 
-    <VehicleDetailsModal v-if="selectedRecord" :record="selectedRecord" @close="selectedRecord = null" @registered="handleRecordUpdated" />
+    <VehicleDetailsModal v-if="selectedRecord" :record="selectedRecord" @close="selectedRecord = null" @registered="handleRecordUpdated" @observations-updated="handleRecordUpdated" />
   </section>
 </template>
