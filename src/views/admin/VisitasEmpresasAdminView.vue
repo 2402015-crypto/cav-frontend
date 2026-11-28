@@ -35,6 +35,11 @@ function visitorCategory(value) {
   return ''
 }
 
+function iconPath(type) {
+  if (type === 'Proveedor') return '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'
+  return '<path d="M3 16V6a2 2 0 0 1 2-2h10l5 5v7M3 16h18M6 18.5a2 2 0 1 0 4 0M16 18.5a2 2 0 1 0 4 0"/>'
+}
+
 function formatDateTime(value) {
   return value ? new Date(value).toLocaleString('es-MX', {
     day: '2-digit',
@@ -137,7 +142,7 @@ onBeforeUnmount(() => {
             <td class="admin-history-table__plate">{{ record.placa || '—' }}</td>
             <td class="admin-history-table__driver"><span class="admin-history-driver-text">{{ record.conductor || '—' }}</span></td>
             <td>{{ record.empresa || record.transportadora || '—' }}</td>
-            <td><span class="admin-history-type">{{ visitorCategory(record.tipoVisitante) }}</span></td>
+            <td><span class="admin-history-type"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="iconPath(visitorCategory(record.tipoVisitante))" />{{ visitorCategory(record.tipoVisitante) }}</span></td>
             <td>{{ formatDateTime(record.fechaEntrada) }}</td>
             <td>{{ formatDateTime(record.fechaSalida) }}</td>
             <td class="admin-history-table__visits">{{ record.totalVisitas ?? 0 }}</td>
