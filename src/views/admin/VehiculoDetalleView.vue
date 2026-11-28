@@ -85,7 +85,7 @@ onMounted(loadDetail)
       <section class="admin-vehicle-summary">
         <div class="admin-vehicle-summary__identity">
           <span class="admin-vehicle-summary__icon"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="iconPath(typeLabel)" /></span>
-          <div><h2>{{ valueOrNA(detail.placa) }}</h2><span class="admin-history-type"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="iconPath(typeLabel)" />{{ typeLabel }}</span></div>
+          <div><h2>{{ valueOrNA(detail.placa) }}</h2><span class="admin-history-type">{{ typeLabel }}</span></div>
         </div>
         <div class="admin-vehicle-summary__fields">
           <span>CONDUCTOR<strong>{{ valueOrNA(detail.conductor) }}</strong></span>
