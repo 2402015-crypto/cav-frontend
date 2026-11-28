@@ -247,6 +247,25 @@ input {
   box-shadow: 0 0 0 3px rgba(124, 176, 157, 0.18);
 }
 
+.remember-user {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  color: #89918e;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.remember-user input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 0;
+  accent-color: #7cb09d;
+}
+
 .login-error {
   margin: 12px 0 0;
   color: #a45c5c;
@@ -322,5 +341,30 @@ input {
     margin-top: 36px;
     padding: 20px;
     border-radius: 18px;
+  }
+
+  .remember-user {
+    min-height: 28px;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 9px;
+  }
+
+  .remember-user input {
+    width: 14px;
+    height: 14px;
+    flex-basis: 14px;
+  }
+
+  .remember-user + .login-error {
+    margin-top: 5px;
+  }
+
+  .remember-user + .login-button {
+    margin-top: 5px;
+  }
+
+  .login-error + .login-button {
+    margin-top: 7px;
   }
 }

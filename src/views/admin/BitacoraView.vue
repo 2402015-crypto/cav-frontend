@@ -21,6 +21,7 @@ const actionOptions = [
   { value: 'REGISTRO_ENTRADA', label: 'Entradas' },
   { value: 'REGISTRO_SALIDA', label: 'Salidas' },
   { value: 'GESTION_USUARIOS', label: 'Gestión de usuarios' },
+  { value: 'GESTION_CATALOGOS', label: 'Gestión de empresas' },
   { value: 'OBSERVACIONES', label: 'Observaciones' },
   { value: 'EXPORTO_REPORTE', label: 'Reportes del sistema' },
 ]

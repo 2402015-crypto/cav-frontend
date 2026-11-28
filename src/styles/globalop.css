@@ -734,7 +734,7 @@
 }
 
 .active-vehicle-card {
-  padding: 10px 14px;
+  padding: 7px 12px;
   border-bottom: 1px solid #d8ded9;
   cursor: pointer;
   outline: 0;
@@ -759,56 +759,61 @@
 .active-vehicle-card h2 {
   margin: 0;
   color: #111a31;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
 }
 
 .active-vehicle-card__top p {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: #70819d;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .active-type-badge,
 .active-status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
+  gap: 4px;
+  padding: 3px 7px;
   border-radius: 14px;
   background: #e6f1ed;
   color: #7cb09d;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.active-vehicle-card svg {
+  width: 14px;
+  height: 14px;
 }
 
 .active-vehicle-card__meta {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 4px;
   color: #536b8b;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .active-vehicle-card__meta span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .active-vehicle-card__meta strong {
   color: #7cb09d;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .active-vehicle-card__observations {
-  min-height: 14px;
-  margin: 5px 0 7px;
+  min-height: 12px;
+  margin: 3px 0 4px;
   color: #717773;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .active-vehicle-card__observations strong {
@@ -816,15 +821,15 @@
 }
 
 .active-status i {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #62a689;
 }
 
 .active-exit-button {
   min-width: 116px;
-  min-height: 28px;
+  min-height: 26px;
   padding: 0 9px;
   display: inline-flex;
   align-items: center;
@@ -835,7 +840,7 @@
   background: rgba(243, 234, 231, 0.7);
   color: #a7aaa8;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 500;
 }
 
@@ -1472,47 +1477,48 @@
   }
 
   .active-vehicle-card {
-    padding: 10px 14px;
+    padding: 7px 12px;
   }
 
   .active-vehicle-card h2 {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .active-vehicle-card__top p {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .active-type-badge {
-    padding: 5px 9px;
-    font-size: 11px;
+    padding: 3px 7px;
+    font-size: 10px;
   }
 
   .active-vehicle-card__meta {
     flex-wrap: wrap;
-    gap: 8px 12px;
-    margin-top: 6px;
-    font-size: 12px;
+    gap: 6px 10px;
+    margin-top: 4px;
+    font-size: 11px;
   }
 
   .active-vehicle-card__meta strong {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .active-vehicle-card__observations {
-    margin: 5px 0 7px;
-    font-size: 11px;
+    margin: 3px 0 4px;
+    font-size: 10px;
   }
 
   .active-status {
-    padding: 5px 9px;
-    font-size: 11px;
+    padding: 3px 7px;
+    font-size: 10px;
   }
 
   .active-exit-button {
     min-width: 0;
-    min-height: 28px;
+    min-height: 26px;
     padding: 0 9px;
+    font-size: 9px;
     border-radius: 9px;
     font-size: 10px;
   }

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { getExitDetails, listActiveExits, registerExit } from '@/services/api/salidas'
+import { capitalizeFirstLetter } from '@/utils/text'
 
 const emit = defineEmits(['found', 'registered'])
 const query = ref('')
@@ -56,6 +57,8 @@ async function registerSelected() {
 }
 
 watch(query, () => {
+  const normalized = capitalizeFirstLetter(query.value)
+  if (query.value !== normalized) query.value = normalized
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(load, 250)
 })

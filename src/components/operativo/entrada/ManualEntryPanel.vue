@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { searchManualEntry } from '@/services/api/entradas'
 
 const emit = defineEmits(['back', 'complete'])
@@ -12,6 +12,11 @@ const errorMessage = ref('')
 const lookup = ref(null)
 
 const canSearch = computed(() => plate.value.trim().length > 0)
+
+watch(plate, (value) => {
+  const normalized = value.toUpperCase()
+  if (value !== normalized) plate.value = normalized
+}, { flush: 'sync' })
 
 async function searchVehicle() {
   if (!canSearch.value) return

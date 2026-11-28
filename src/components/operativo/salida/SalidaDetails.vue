@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { registerExit, updateExitObservations } from '@/services/api/salidas'
+import { capitalizeFirstLetter } from '@/utils/text'
 
 const props = defineProps({ record: { type: Object, required: true } })
 const emit = defineEmits(['registered', 'back'])
-const observations = ref(props.record.observaciones || '')
+const observations = ref(capitalizeFirstLetter(props.record.observaciones || ''))
 const observationsSaving = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
@@ -20,7 +21,7 @@ const typeLabel = computed(() => {
   if (typeName.value.includes('general') || typeName.value.includes('colaborador')) return 'Colaborador'
   return props.record.tipoVisitante || 'Visitante'
 })
-const observationsChanged = computed(() => observations.value !== (props.record.observaciones || ''))
+const observationsChanged = computed(() => observations.value !== capitalizeFirstLetter(props.record.observaciones || ''))
 
 const entryTime = computed(() => formatDate(props.record.fechaEntrada))
 const exitTime = computed(() => formatDate(new Date().toISOString()))
@@ -30,11 +31,12 @@ function formatDate(value) {
 }
 
 function updateObservations(event) {
-  observations.value = event.target.value
+  observations.value = capitalizeFirstLetter(event.target.value)
+  event.target.value = observations.value
 }
 
 watch(() => props.record.observaciones, (value) => {
-  if (!observationsSaving.value) observations.value = value || ''
+  if (!observationsSaving.value) observations.value = capitalizeFirstLetter(value || '')
 })
 
 async function submit() {
@@ -42,6 +44,7 @@ async function submit() {
   saving.value = true
   errorMessage.value = ''
   try {
+    observations.value = capitalizeFirstLetter(observations.value)
     const response = await registerExit(props.record.idRegistro, observations.value)
     emit('registered', response.data.data)
   } catch (error) {
@@ -56,8 +59,9 @@ async function saveObservations() {
   observationsSaving.value = true
   errorMessage.value = ''
   try {
+    observations.value = capitalizeFirstLetter(observations.value)
     const response = await updateExitObservations(props.record.idRegistro, observations.value)
-    observations.value = response.data.data.observaciones || ''
+    observations.value = capitalizeFirstLetter(response.data.data.observaciones || '')
     emit('registered', response.data.data)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible actualizar las observaciones.'

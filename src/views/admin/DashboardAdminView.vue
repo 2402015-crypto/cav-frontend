@@ -222,7 +222,7 @@ onBeforeUnmount(() => window.clearInterval(refreshTimer))
             <VueApexCharts :key="`entries-${activeChart}`" type="area" height="310" :options="entriesOptions" :series="entriesSeries" />
           </article>
           <article class="admin-chart-card admin-chart-card--slide admin-chart-card--providers" :class="{ active: activeChart === 1 }">
-            <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" /></svg></span><div><p class="admin-chart-card__tag admin-chart-card__tag--gold">DATA/02 <span>— EN VIVO</span></p><h3>Proveedores frecuentes</h3><p>{{ period === 30 ? 'Proveedores con más visitas en los últimos 30 días.' : 'Proveedores con al menos 2 registros de acceso' }}</p></div></div><strong>{{ providers.length }}</strong></div>
+            <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" /></svg></span><div><p class="admin-chart-card__tag admin-chart-card__tag--gold">DATA/02 <span>— EN VIVO</span></p><h3>Proveedores frecuentes</h3><p>{{ period === 30 ? 'Proveedores con más visitas en los últimos 30 días.' : 'Proveedores con al menos 2 registros de acceso en los últimos 7 días.' }}</p></div></div><strong>{{ providers.length }}</strong></div>
             <div class="admin-chart-card__provider-chart">
               <VueApexCharts :key="`providers-${activeChart}`" type="bar" height="310" :options="providerOptions" :series="providerSeries" />
             </div>

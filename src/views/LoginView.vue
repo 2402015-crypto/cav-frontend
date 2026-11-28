@@ -4,10 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import logo from '@/images/Chable_Maroma-01.png'
 
+const REMEMBERED_USERNAME_KEY = 'cav_remembered_username'
 const authStore = useAuthStore()
 const route = useRoute()
 const router = useRouter()
-const usuario = ref('')
+const usuario = ref(localStorage.getItem(REMEMBERED_USERNAME_KEY) || '')
+const recordarUsuario = ref(Boolean(usuario.value))
 const contrasena = ref('')
 const mostrarContrasena = ref(false)
 const error = ref(route.query.sessionExpired ? 'Tu sesión expiró. Inicia sesión nuevamente para continuar.' : '')
@@ -18,6 +20,8 @@ async function iniciarSesion() {
   enviando.value = true
   try {
     await authStore.login({ usuario: usuario.value, contrasena: contrasena.value })
+    if (recordarUsuario.value) localStorage.setItem(REMEMBERED_USERNAME_KEY, usuario.value)
+    else localStorage.removeItem(REMEMBERED_USERNAME_KEY)
     const redirect = !route.query.sessionExpired && typeof route.query.redirect === 'string'
       && route.query.redirect.startsWith('/')
       && !route.query.redirect.startsWith('//')
@@ -29,6 +33,10 @@ async function iniciarSesion() {
   } finally {
     enviando.value = false
   }
+}
+
+function updateRememberedUsername() {
+  if (!recordarUsuario.value) localStorage.removeItem(REMEMBERED_USERNAME_KEY)
 }
 </script>
 
@@ -46,13 +54,13 @@ async function iniciarSesion() {
       <form class="login-card" @submit.prevent="iniciarSesion" novalidate>
         <div class="field-group">
           <label for="usuario">USUARIO</label>
-          <input id="usuario" v-model.trim="usuario" autocomplete="username" placeholder="nombre de usuario" required />
+          <input id="usuario" v-model.trim="usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nombre de usuario" required />
         </div>
 
         <div class="field-group">
           <label for="contrasena">CONTRASEÑA</label>
           <div class="password-field">
-            <input id="contrasena" v-model="contrasena" :type="mostrarContrasena ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••" required />
+            <input id="contrasena" v-model="contrasena" name="password" :type="mostrarContrasena ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••" required />
             <button
               class="password-toggle"
               type="button"
@@ -71,6 +79,11 @@ async function iniciarSesion() {
             </button>
           </div>
         </div>
+
+        <label class="remember-user" for="remember-user">
+          <input id="remember-user" v-model="recordarUsuario" type="checkbox" @change="updateRememberedUsername" />
+          <span>Recordar mi usuario en este dispositivo</span>
+        </label>
 
         <p v-if="error" class="login-error" role="alert">{{ error }}</p>
 

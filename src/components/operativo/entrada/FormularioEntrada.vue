@@ -1,6 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { createManualEntry, suggestBrands, suggestColors, suggestCompanies, suggestTransporters } from '@/services/api/entradas'
+import { capitalizeFirstLetter } from '@/utils/text'
 
 const props = defineProps({
   typeKey: { type: String, required: true },
@@ -17,16 +18,17 @@ const isTransporter = computed(() => props.typeKey === 'transportadoras')
 const isTaxi = computed(() => props.typeKey === 'taxis')
 const now = new Date()
 const fechaEntradaInicio = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+const textFields = ['nombreCompleto', 'area', 'empresa', 'transportadora', 'marca', 'color', 'numeroUnidad', 'villa', 'observaciones']
 const form = ref({
-  nombreCompleto: props.initialData?.nombreCompleto || '',
-  area: isTaxi.value ? '' : props.initialData?.destino || props.initialData?.area || '',
-  empresa: props.initialData?.empresa || '',
-  transportadora: props.initialData?.transportadora || '',
-  marca: props.initialData?.marca || '',
+  nombreCompleto: capitalizeFirstLetter(props.initialData?.nombreCompleto || ''),
+  area: isTaxi.value ? '' : capitalizeFirstLetter(props.initialData?.destino || props.initialData?.area || ''),
+  empresa: capitalizeFirstLetter(props.initialData?.empresa || ''),
+  transportadora: capitalizeFirstLetter(props.initialData?.transportadora || ''),
+  marca: capitalizeFirstLetter(props.initialData?.marca || ''),
   placa: props.initialData?.placa || props.plate,
-  color: props.initialData?.color || '',
-  numeroUnidad: props.initialData?.numeroUnidad || '',
-  villa: isTransporter.value || isTaxi.value ? '' : props.initialData?.villa || '',
+  color: capitalizeFirstLetter(props.initialData?.color || ''),
+  numeroUnidad: capitalizeFirstLetter(props.initialData?.numeroUnidad || ''),
+  villa: isTransporter.value || isTaxi.value ? '' : capitalizeFirstLetter(props.initialData?.villa || ''),
   tipoMovimiento: isTransporter.value ? '' : props.initialData?.tipoMovimiento || '',
   numeroPax: isTransporter.value ? null : props.initialData?.numeroPax ?? null,
   observaciones: '',
@@ -41,6 +43,18 @@ const activeSuggestion = ref('')
 const saving = ref(false)
 const errorMessage = ref('')
 let suggestionRequest = 0
+let suggestionTimer
+
+function normalizeTextFields() {
+  for (const field of textFields) {
+    const value = form.value[field]
+    if (typeof value !== 'string') continue
+    const normalized = capitalizeFirstLetter(value)
+    if (value !== normalized) form.value[field] = normalized
+  }
+}
+
+watch(form, normalizeTextFields, { deep: true, flush: 'sync' })
 
 function sanitizePax(event) {
   const digitsOnly = event.target.value.replace(/\D/g, '')
@@ -57,39 +71,72 @@ const valid = computed(() => form.value.nombreCompleto.trim() && form.value.plac
 async function suggest(kind, value) {
   activeSuggestion.value = kind
   const requestId = ++suggestionRequest
-  if (!value.trim()) {
-    if (kind === 'marca') brandSuggestions.value = []
-    else if (kind === 'color') colorSuggestions.value = []
-    else if (kind === 'empresa') companySuggestions.value = []
-    else transporterSuggestions.value = []
+  window.clearTimeout(suggestionTimer)
+  const query = capitalizeFirstLetter(value.trim())
+  if (!query) {
+    clearSuggestions(kind)
     return
   }
-  try {
-    const response = kind === 'marca'
-      ? await suggestBrands(value.trim())
-      : kind === 'color' ? await suggestColors(value.trim())
-        : kind === 'empresa' ? await suggestCompanies(value.trim()) : await suggestTransporters(value.trim())
-    if (requestId !== suggestionRequest) return
-    if (kind === 'marca') brandSuggestions.value = response.data.data || []
-    else if (kind === 'color') colorSuggestions.value = response.data.data || []
-    else if (kind === 'empresa') companySuggestions.value = response.data.data || []
-    else transporterSuggestions.value = response.data.data || []
-  } catch {
-    if (requestId !== suggestionRequest) return
-    if (kind === 'marca') brandSuggestions.value = []
-    else if (kind === 'color') colorSuggestions.value = []
-    else if (kind === 'empresa') companySuggestions.value = []
-    else transporterSuggestions.value = []
+  clearSuggestions(kind)
+  suggestionTimer = window.setTimeout(async () => {
+    try {
+      const response = kind === 'marca'
+        ? await suggestBrands(query)
+        : kind === 'color' ? await suggestColors(query)
+          : kind === 'empresa' ? await suggestCompanies(query) : await suggestTransporters(query)
+      if (requestId !== suggestionRequest) return
+      setSuggestions(kind, response.data.data || [])
+    } catch {
+      if (requestId !== suggestionRequest) return
+      clearSuggestions(kind)
+    }
+  }, 250)
+}
+
+function clearSuggestions(kind) {
+  if (kind === 'marca') brandSuggestions.value = []
+  else if (kind === 'color') colorSuggestions.value = []
+  else if (kind === 'empresa') companySuggestions.value = []
+  else transporterSuggestions.value = []
+}
+
+function setSuggestions(kind, suggestions) {
+  if (kind === 'marca') brandSuggestions.value = suggestions
+  else if (kind === 'color') colorSuggestions.value = suggestions
+  else if (kind === 'empresa') companySuggestions.value = suggestions
+  else transporterSuggestions.value = suggestions
+}
+
+function handleSuggestionInput(kind, event) {
+  activeSuggestion.value = kind
+  if (event.isComposing) {
+    suggestionRequest++
+    window.clearTimeout(suggestionTimer)
+    clearSuggestions(kind)
+    return
   }
+  suggest(kind, event.target.value)
+}
+
+function handleSuggestionCompositionEnd(kind, event) {
+  suggest(kind, event.target.value)
 }
 
 function chooseSuggestion(kind, item) {
-  form.value[kind] = item.nombre
+  suggestionRequest++
+  window.clearTimeout(suggestionTimer)
+  form.value[kind] = capitalizeFirstLetter(item.nombre)
   activeSuggestion.value = ''
 }
 
+onBeforeUnmount(() => {
+  suggestionRequest++
+  window.clearTimeout(suggestionTimer)
+})
+
 async function submit() {
   if (!valid.value || saving.value) return
+  normalizeTextFields()
   saving.value = true
   errorMessage.value = ''
   try {
@@ -127,12 +174,12 @@ async function submit() {
       <label>FECHA<input :value="fecha" type="text" readonly /></label>
       <label>HORA DE ENTRADA<input :value="hora" type="text" readonly /></label>
       <label>{{ isTaxi || isTransporter ? 'NOMBRE COMPLETO DEL CONDUCTOR' : 'NOMBRE COMPLETO' }}<input v-model="form.nombreCompleto" type="text" placeholder="Nombre completo" /></label>
-      <label v-if="isProvider" class="entry-autocomplete">NOMBRE DE LA EMPRESA<input v-model="form.empresa" type="text" placeholder="Escribe para buscar o crear una empresa" @input="suggest('empresa', form.empresa)" @focus="suggest('empresa', form.empresa)" /><small class="entry-field-help">Si la empresa no existe, se guardará automáticamente para futuras sugerencias.</small><span v-if="activeSuggestion === 'empresa' && companySuggestions.length" class="entry-suggestions"><button v-for="item in companySuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('empresa', item)">{{ item.nombre }}</button></span></label>
-      <label v-if="isTransporter" class="entry-autocomplete">COMPAÑÍA O AGENCIA<input v-model="form.transportadora" type="text" placeholder="Nombre de la compañía" @input="suggest('transportadora', form.transportadora)" @focus="suggest('transportadora', form.transportadora)" /><small class="entry-field-help">Si la transportadora no existe, se guardará automáticamente para futuras sugerencias.</small><span v-if="activeSuggestion === 'transportadora' && transporterSuggestions.length" class="entry-suggestions"><button v-for="item in transporterSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('transportadora', item)">{{ item.nombre }}</button></span></label>
+      <label v-if="isProvider" class="entry-autocomplete">NOMBRE DE LA EMPRESA<div class="entry-autocomplete__control"><input v-model="form.empresa" type="text" placeholder="Escribe para buscar o crear una empresa" @input="handleSuggestionInput('empresa', $event)" @compositionend="handleSuggestionCompositionEnd('empresa', $event)" @focus="suggest('empresa', form.empresa)" /><span v-if="activeSuggestion === 'empresa' && companySuggestions.length" class="entry-suggestions"><button v-for="item in companySuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('empresa', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la empresa no existe, se guardará automáticamente para futuras sugerencias.</small></label>
+      <label v-if="isTransporter" class="entry-autocomplete">COMPAÑÍA O AGENCIA<div class="entry-autocomplete__control"><input v-model="form.transportadora" type="text" placeholder="Nombre de la compañía" @input="handleSuggestionInput('transportadora', $event)" @compositionend="handleSuggestionCompositionEnd('transportadora', $event)" @focus="suggest('transportadora', form.transportadora)" /><span v-if="activeSuggestion === 'transportadora' && transporterSuggestions.length" class="entry-suggestions"><button v-for="item in transporterSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('transportadora', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la transportadora no existe, se guardará automáticamente para futuras sugerencias.</small></label>
       <label v-if="!isTransporter && !isTaxi">{{ isProvider ? 'ÁREA DE DESTINO' : 'ÁREA' }}<input v-model="form.area" type="text" :placeholder="isProvider ? 'Área de destino' : 'Nombre del área'" /></label>
-      <label class="entry-autocomplete">MARCA DEL VEHÍCULO<input v-model="form.marca" type="text" :placeholder="isProvider || isTransporter || isTaxi ? 'N/A' : 'Marca'" @input="suggest('marca', form.marca)" @focus="suggest('marca', form.marca)" /><span v-if="activeSuggestion === 'marca' && brandSuggestions.length" class="entry-suggestions"><button v-for="item in brandSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('marca', item)">{{ item.nombre }}</button></span></label>
+      <label class="entry-autocomplete">MARCA DEL VEHÍCULO<div class="entry-autocomplete__control"><input v-model="form.marca" type="text" :placeholder="isProvider || isTransporter || isTaxi ? 'N/A' : 'Marca'" @input="handleSuggestionInput('marca', $event)" @compositionend="handleSuggestionCompositionEnd('marca', $event)" @focus="suggest('marca', form.marca)" /><span v-if="activeSuggestion === 'marca' && brandSuggestions.length" class="entry-suggestions"><button v-for="item in brandSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('marca', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
       <label>PLACA VEHICULAR<input v-model="form.placa" type="text" readonly /></label>
-      <label v-if="!isTransporter && !isTaxi" class="entry-autocomplete">COLOR<input v-model="form.color" type="text" :placeholder="isProvider ? 'N/A' : 'Color'" @input="suggest('color', form.color)" @focus="suggest('color', form.color)" /><span v-if="activeSuggestion === 'color' && colorSuggestions.length" class="entry-suggestions"><button v-for="item in colorSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('color', item)">{{ item.nombre }}</button></span></label>
+      <label v-if="!isTransporter && !isTaxi" class="entry-autocomplete">COLOR<div class="entry-autocomplete__control"><input v-model="form.color" type="text" :placeholder="isProvider ? 'N/A' : 'Color'" @input="handleSuggestionInput('color', $event)" @compositionend="handleSuggestionCompositionEnd('color', $event)" @focus="suggest('color', form.color)" /><span v-if="activeSuggestion === 'color' && colorSuggestions.length" class="entry-suggestions"><button v-for="item in colorSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('color', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
       <label v-if="isTransporter">TIPO DE MOVIMIENTO
         <span class="entry-movement-options"><button type="button" :class="{ 'entry-movement-option--active': form.tipoMovimiento === 'IN' }" @click="form.tipoMovimiento = 'IN'">▣&nbsp; IN</button><button type="button" :class="{ 'entry-movement-option--active': form.tipoMovimiento === 'OUT' }" @click="form.tipoMovimiento = 'OUT'">□&nbsp; OUT</button></span>
       </label>
