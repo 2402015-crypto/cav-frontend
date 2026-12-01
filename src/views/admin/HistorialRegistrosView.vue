@@ -113,7 +113,8 @@ async function loadHistory() {
   }
 }
 
-function onQueryInput() {
+function onQueryInput(event) {
+  if (event?.target) query.value = event.target.value
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(loadHistory, 250)
 }
@@ -333,7 +334,7 @@ onBeforeUnmount(() => {
         <strong>FILTROS</strong>
       </div>
       <div class="admin-history-filter-grid" :class="{ 'admin-history-filter-grid--today': todayOnly }">
-        <label>BUSCAR<input v-model="query" type="search" placeholder="Placa, conductor o empresa" @input="onQueryInput" /></label>
+        <label>BUSCAR<input v-model="query" type="search" placeholder="Placa, conductor o empresa" @input="onQueryInput" @compositionend="onQueryInput" @search="onQueryInput" /></label>
         <div v-if="!todayOnly" class="admin-history-visitor-filter">
           <label>TIPO DE VISITANTE<select v-model="visitorType"><option value="">Todos</option><option v-for="type in visitorTypes" :key="type.value" :value="type.value">{{ type.label }}</option></select></label>
           <button class="admin-history-clear" type="button" @click="clearFilters">Limpiar filtros</button>

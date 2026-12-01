@@ -2845,3 +2845,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (hover: none) and (pointer: coarse) {
+  .admin-history-filters input[type="search"],
+  .admin-audit-filter input[type="search"],
+  .catalog-manager input[type="search"] {
+    font-size: 16px;
+  }
+}

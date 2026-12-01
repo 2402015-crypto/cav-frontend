@@ -42,11 +42,13 @@ const transporterSuggestions = ref([])
 const activeSuggestion = ref('')
 const saving = ref(false)
 const errorMessage = ref('')
+const composingFields = new Set()
 let suggestionRequest = 0
 let suggestionTimer
 
 function normalizeTextFields() {
   for (const field of textFields) {
+    if (composingFields.has(field)) continue
     const value = form.value[field]
     if (typeof value !== 'string') continue
     const normalized = capitalizeFirstLetter(value)
@@ -55,6 +57,18 @@ function normalizeTextFields() {
 }
 
 watch(form, normalizeTextFields, { deep: true, flush: 'sync' })
+
+function startTextComposition(field) {
+  composingFields.add(field)
+}
+
+function finishTextComposition(field, event) {
+  composingFields.delete(field)
+  const normalized = capitalizeFirstLetter(event.target.value)
+  event.target.value = normalized
+  form.value[field] = normalized
+  return normalized
+}
 
 function sanitizePax(event) {
   const digitsOnly = event.target.value.replace(/\D/g, '')
@@ -109,17 +123,11 @@ function setSuggestions(kind, suggestions) {
 
 function handleSuggestionInput(kind, event) {
   activeSuggestion.value = kind
-  if (event.isComposing) {
-    suggestionRequest++
-    window.clearTimeout(suggestionTimer)
-    clearSuggestions(kind)
-    return
-  }
   suggest(kind, event.target.value)
 }
 
 function handleSuggestionCompositionEnd(kind, event) {
-  suggest(kind, event.target.value)
+  suggest(kind, finishTextComposition(kind, event))
 }
 
 function chooseSuggestion(kind, item) {
@@ -173,22 +181,22 @@ async function submit() {
     <div class="entry-form-fields">
       <label>FECHA<input :value="fecha" type="text" readonly /></label>
       <label>HORA DE ENTRADA<input :value="hora" type="text" readonly /></label>
-      <label>{{ isTaxi || isTransporter ? 'NOMBRE COMPLETO DEL CONDUCTOR' : 'NOMBRE COMPLETO' }}<input v-model="form.nombreCompleto" type="text" placeholder="Nombre completo" /></label>
-      <label v-if="isProvider" class="entry-autocomplete">NOMBRE DE LA EMPRESA<div class="entry-autocomplete__control"><input v-model="form.empresa" type="text" placeholder="Escribe para buscar o crear una empresa" @input="handleSuggestionInput('empresa', $event)" @compositionend="handleSuggestionCompositionEnd('empresa', $event)" @focus="suggest('empresa', form.empresa)" /><span v-if="activeSuggestion === 'empresa' && companySuggestions.length" class="entry-suggestions"><button v-for="item in companySuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('empresa', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la empresa no existe, se guardará automáticamente para futuras sugerencias.</small></label>
-      <label v-if="isTransporter" class="entry-autocomplete">COMPAÑÍA O AGENCIA<div class="entry-autocomplete__control"><input v-model="form.transportadora" type="text" placeholder="Nombre de la compañía" @input="handleSuggestionInput('transportadora', $event)" @compositionend="handleSuggestionCompositionEnd('transportadora', $event)" @focus="suggest('transportadora', form.transportadora)" /><span v-if="activeSuggestion === 'transportadora' && transporterSuggestions.length" class="entry-suggestions"><button v-for="item in transporterSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('transportadora', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la transportadora no existe, se guardará automáticamente para futuras sugerencias.</small></label>
-      <label v-if="!isTransporter && !isTaxi">{{ isProvider ? 'ÁREA DE DESTINO' : 'ÁREA' }}<input v-model="form.area" type="text" :placeholder="isProvider ? 'Área de destino' : 'Nombre del área'" /></label>
-      <label class="entry-autocomplete">MARCA DEL VEHÍCULO<div class="entry-autocomplete__control"><input v-model="form.marca" type="text" :placeholder="isProvider || isTransporter || isTaxi ? 'N/A' : 'Marca'" @input="handleSuggestionInput('marca', $event)" @compositionend="handleSuggestionCompositionEnd('marca', $event)" @focus="suggest('marca', form.marca)" /><span v-if="activeSuggestion === 'marca' && brandSuggestions.length" class="entry-suggestions"><button v-for="item in brandSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('marca', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
+      <label>{{ isTaxi || isTransporter ? 'NOMBRE COMPLETO DEL CONDUCTOR' : 'NOMBRE COMPLETO' }}<input v-model="form.nombreCompleto" type="text" placeholder="Nombre completo" @compositionstart="startTextComposition('nombreCompleto')" @compositionend="finishTextComposition('nombreCompleto', $event)" /></label>
+      <label v-if="isProvider" class="entry-autocomplete">NOMBRE DE LA EMPRESA<div class="entry-autocomplete__control"><input v-model="form.empresa" type="text" placeholder="Escribe para buscar o crear una empresa" @input="handleSuggestionInput('empresa', $event)" @compositionstart="startTextComposition('empresa')" @compositionend="handleSuggestionCompositionEnd('empresa', $event)" @focus="suggest('empresa', form.empresa)" /><span v-if="activeSuggestion === 'empresa' && companySuggestions.length" class="entry-suggestions"><button v-for="item in companySuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('empresa', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la empresa no existe, se guardará automáticamente para futuras sugerencias.</small></label>
+      <label v-if="isTransporter" class="entry-autocomplete">COMPAÑÍA O AGENCIA<div class="entry-autocomplete__control"><input v-model="form.transportadora" type="text" placeholder="Nombre de la compañía" @input="handleSuggestionInput('transportadora', $event)" @compositionstart="startTextComposition('transportadora')" @compositionend="handleSuggestionCompositionEnd('transportadora', $event)" @focus="suggest('transportadora', form.transportadora)" /><span v-if="activeSuggestion === 'transportadora' && transporterSuggestions.length" class="entry-suggestions"><button v-for="item in transporterSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('transportadora', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div><small class="entry-field-help">Si la transportadora no existe, se guardará automáticamente para futuras sugerencias.</small></label>
+      <label v-if="!isTransporter && !isTaxi">{{ isProvider ? 'ÁREA DE DESTINO' : 'ÁREA' }}<input v-model="form.area" type="text" :placeholder="isProvider ? 'Área de destino' : 'Nombre del área'" @compositionstart="startTextComposition('area')" @compositionend="finishTextComposition('area', $event)" /></label>
+      <label class="entry-autocomplete">MARCA DEL VEHÍCULO<div class="entry-autocomplete__control"><input v-model="form.marca" type="text" :placeholder="isProvider || isTransporter || isTaxi ? 'N/A' : 'Marca'" @input="handleSuggestionInput('marca', $event)" @compositionstart="startTextComposition('marca')" @compositionend="handleSuggestionCompositionEnd('marca', $event)" @focus="suggest('marca', form.marca)" /><span v-if="activeSuggestion === 'marca' && brandSuggestions.length" class="entry-suggestions"><button v-for="item in brandSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('marca', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
       <label>PLACA VEHICULAR<input v-model="form.placa" type="text" readonly /></label>
-      <label v-if="!isTransporter && !isTaxi" class="entry-autocomplete">COLOR<div class="entry-autocomplete__control"><input v-model="form.color" type="text" :placeholder="isProvider ? 'N/A' : 'Color'" @input="handleSuggestionInput('color', $event)" @compositionend="handleSuggestionCompositionEnd('color', $event)" @focus="suggest('color', form.color)" /><span v-if="activeSuggestion === 'color' && colorSuggestions.length" class="entry-suggestions"><button v-for="item in colorSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('color', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
+      <label v-if="!isTransporter && !isTaxi" class="entry-autocomplete">COLOR<div class="entry-autocomplete__control"><input v-model="form.color" type="text" :placeholder="isProvider ? 'N/A' : 'Color'" @input="handleSuggestionInput('color', $event)" @compositionstart="startTextComposition('color')" @compositionend="handleSuggestionCompositionEnd('color', $event)" @focus="suggest('color', form.color)" /><span v-if="activeSuggestion === 'color' && colorSuggestions.length" class="entry-suggestions"><button v-for="item in colorSuggestions" :key="item.id" type="button" @pointerdown.prevent="chooseSuggestion('color', item)">{{ capitalizeFirstLetter(item.nombre) }}</button></span></div></label>
       <label v-if="isTransporter">TIPO DE MOVIMIENTO
         <span class="entry-movement-options"><button type="button" :class="{ 'entry-movement-option--active': form.tipoMovimiento === 'IN' }" @click="form.tipoMovimiento = 'IN'">▣&nbsp; IN</button><button type="button" :class="{ 'entry-movement-option--active': form.tipoMovimiento === 'OUT' }" @click="form.tipoMovimiento = 'OUT'">□&nbsp; OUT</button></span>
       </label>
-      <label v-if="isTransporter">VILLA<input v-model="form.villa" type="text" placeholder="Número de villa" /></label>
+      <label v-if="isTransporter">VILLA<input v-model="form.villa" type="text" placeholder="Número de villa" @compositionstart="startTextComposition('villa')" @compositionend="finishTextComposition('villa', $event)" /></label>
       <label v-if="isTransporter">NÚMERO DE PASAJEROS (PAX)<input :value="form.numeroPax ?? ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Número de pasajeros" @input="sanitizePax($event)" /></label>
-      <label v-if="isTaxi">NÚMERO DE UNIDAD<input v-model="form.numeroUnidad" type="text" placeholder="Unidad" /></label>
-      <label v-if="isTaxi">VILLA<input v-model="form.villa" type="text" placeholder="Número de villa" /></label>
-      <label v-if="isTaxi">DESTINO<input v-model="form.area" type="text" placeholder="Destino" /></label>
-      <label>OBSERVACIONES<textarea v-model="form.observaciones" placeholder="Notas adicionales" /></label>
+      <label v-if="isTaxi">NÚMERO DE UNIDAD<input v-model="form.numeroUnidad" type="text" placeholder="Unidad" @compositionstart="startTextComposition('numeroUnidad')" @compositionend="finishTextComposition('numeroUnidad', $event)" /></label>
+      <label v-if="isTaxi">VILLA<input v-model="form.villa" type="text" placeholder="Número de villa" @compositionstart="startTextComposition('villa')" @compositionend="finishTextComposition('villa', $event)" /></label>
+      <label v-if="isTaxi">DESTINO<input v-model="form.area" type="text" placeholder="Destino" @compositionstart="startTextComposition('area')" @compositionend="finishTextComposition('area', $event)" /></label>
+      <label>OBSERVACIONES<textarea v-model="form.observaciones" placeholder="Notas adicionales" @compositionstart="startTextComposition('observaciones')" @compositionend="finishTextComposition('observaciones', $event)" /></label>
     </div>
     <p v-if="errorMessage" class="entry-form-error" role="alert">{{ errorMessage }}</p>
     <button class="entry-form-submit" type="button" :disabled="!valid || saving" @click="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5M4 12h10M10 8l4 4-4 4" /></svg>Registrar Entrada · {{ hora }}</button>

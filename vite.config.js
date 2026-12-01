@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
           name: 'Control de Acceso Vehicular',
           short_name: 'CAV',
           description: 'Sistema de control de acceso vehicular',
-          theme_color: '#16324f',
+          theme_color: '#ffffff',
           background_color: '#f4f7f9',
           display: 'standalone',
           start_url: '/',

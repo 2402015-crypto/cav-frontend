@@ -930,7 +930,7 @@
   outline: 0;
   background: transparent;
   color: #536b8b;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .access-history-search__input input::placeholder {
@@ -1009,7 +1009,7 @@
   background: #eef3f0;
   color: #536b8b;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -1624,7 +1624,7 @@
   display: block;
   margin-bottom: 7px;
   color: #68736f;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1643,7 +1643,7 @@
   outline: 0;
   background: #eef3f0;
   color: #4a5450;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 
@@ -2056,7 +2056,7 @@
   outline: 0;
   background: transparent;
   color: #4a5450;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .entry-plate-input span {
@@ -2659,24 +2659,26 @@
 
   .operative-main {
     padding-top: 68px;
-    padding-bottom: 74px;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   }
 
   .operative-nav {
-    height: 74px;
+    height: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .operative-nav__item {
-    gap: 4px;
+    min-height: 44px;
+    gap: 2px;
   }
 
   .operative-nav__item svg {
-    width: 27px;
-    height: 27px;
+    width: 23px;
+    height: 23px;
   }
 
   .operative-nav__item span {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .operative-dashboard {

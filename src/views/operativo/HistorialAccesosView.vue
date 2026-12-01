@@ -80,9 +80,14 @@ async function loadHistory() {
   }
 }
 
-function onQueryInput() {
+function onQueryInput(event) {
+  if (event?.target) query.value = event.target.value
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(loadHistory, 250)
+}
+
+function onCompanyInput(event) {
+  company.value = event.target.value
 }
 
 function clearFilters() {
@@ -141,7 +146,7 @@ onBeforeUnmount(() => {
       <label for="history-search">BUSCAR POR PLACA O CONDUCTOR</label>
       <div class="access-history-search__input">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
-        <input id="history-search" v-model="query" type="search" placeholder="Placa o nombre..." @input="onQueryInput" />
+        <input id="history-search" v-model="query" type="search" placeholder="Placa o nombre..." @input="onQueryInput" @compositionend="onQueryInput" @search="onQueryInput" />
         </div>
     </section>
 
@@ -153,7 +158,7 @@ onBeforeUnmount(() => {
       </button>
 
       <form v-if="filtersOpen" class="access-history-filters" @submit.prevent>
-        <label>EMPRESA<input v-model="company" type="search" placeholder="Empresa" /></label>
+        <label>EMPRESA<input v-model="company" type="search" placeholder="Empresa" @compositionend="onCompanyInput" @search="onCompanyInput" /></label>
         <label>TIPO DE VISITANTE<select v-model="visitorType"><option value="">Todos</option><option v-for="type in visitorTypes" :key="type" :value="type">{{ type }}</option></select></label>
         <label>DESDE<input v-model="fromDate" type="date" @click="openDatePicker" /></label>
         <label>HASTA<input v-model="toDate" type="date" @click="openDatePicker" /></label>

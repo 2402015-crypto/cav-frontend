@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { recognizePlate } from '@/services/api/entradas'
 import { getExitDetails, registerExit, searchActiveExit } from '@/services/api/salidas'
 import { applyCameraFocusConstraints, captureVideoView } from '@/utils/captureFrame'
@@ -42,6 +42,12 @@ const displayType = computed(() => {
 const captureLabel = computed(() => captureTime.value
   ? new Date(captureTime.value).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
   : '')
+
+watch(() => props.initialRecord?.observaciones, (observaciones) => {
+  if (activeRecord.value) {
+    activeRecord.value = { ...activeRecord.value, observaciones }
+  }
+})
 
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -165,7 +171,12 @@ async function registerCapturedExit() {
   registering.value = true
   errorMessage.value = ''
   try {
-    const response = await registerExit(activeRecord.value.idRegistro, '', captureTime.value, ocrId.value)
+    const response = await registerExit(
+      activeRecord.value.idRegistro,
+      activeRecord.value.observaciones || '',
+      captureTime.value,
+      ocrId.value,
+    )
     emit('registered', response.data.data)
   } catch (error) {
     errorMessage.value = getErrorMessage(error, 'No fue posible registrar la salida.')

@@ -1,7 +1,6 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getExitDetails, listActiveExits, registerExit } from '@/services/api/salidas'
-import { capitalizeFirstLetter } from '@/utils/text'
 
 const emit = defineEmits(['found', 'registered'])
 const query = ref('')
@@ -56,20 +55,26 @@ async function registerSelected() {
   }
 }
 
-watch(query, () => {
-  const normalized = capitalizeFirstLetter(query.value)
-  if (query.value !== normalized) query.value = normalized
+function onQueryInput(event) {
+  query.value = event.target.value
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(load, 250)
-})
+}
+
+function searchNow(event) {
+  if (event?.target) query.value = event.target.value
+  window.clearTimeout(searchTimer)
+  load()
+}
 
 onMounted(load)
+onBeforeUnmount(() => window.clearTimeout(searchTimer))
 </script>
 
 <template>
   <section class="exit-active-panel">
     <label for="active-exit-search">BUSCAR POR PLACA O CONDUCTOR</label>
-    <input id="active-exit-search" v-model="query" type="search" placeholder="Buscar por placa o conductor" />
+    <input id="active-exit-search" v-model="query" type="search" placeholder="Buscar por placa o conductor" @input="onQueryInput" @compositionend="searchNow" @search="searchNow" />
     <p v-if="errorMessage" class="exit-form-error" role="alert">{{ errorMessage }}</p>
     <button v-if="selectedId" class="exit-register-selected" type="button" :disabled="selecting === selectedId" @click="registerSelected">&nbsp; {{ selecting === selectedId ? 'Registrando...' : 'Registrar Salida · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }) }}</button>
     <p v-if="loading" class="exit-active-status">Cargando vehículos activos...</p>

@@ -16,6 +16,7 @@ const loading = ref(false)
 const errorMessage = ref('')
 const selectedRecord = ref(null)
 let detailRefreshTimer = null
+let searchTimer = null
 
 const actionOptions = [
   { value: 'REGISTRO_ENTRADA', label: 'Entradas' },
@@ -94,6 +95,7 @@ async function loadRecords(extra = {}) {
 }
 
 async function search() {
+  window.clearTimeout(searchTimer)
   loading.value = true
   errorMessage.value = ''
   try {
@@ -103,6 +105,12 @@ async function search() {
   } finally {
     loading.value = false
   }
+}
+
+function onPlateInput(event) {
+  plate.value = event.target.value
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(search, 250)
 }
 
 async function openRecord(record) {
@@ -147,6 +155,7 @@ watch(selectedRecord, (record) => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(searchTimer)
   if (detailRefreshTimer) window.clearInterval(detailRefreshTimer)
   document.body.style.overflow = ''
 })
@@ -187,7 +196,7 @@ onMounted(async () => {
     <section class="admin-history-panel admin-audit-filters">
       <div class="admin-audit-filter">
         <label for="audit-plate">Buscar por placa</label>
-        <input id="audit-plate" v-model="plate" type="search" placeholder="Número de placa" @keyup.enter="search">
+        <input id="audit-plate" v-model="plate" type="search" placeholder="Número de placa" @input="onPlateInput" @compositionend="onPlateInput" @search="onPlateInput" @keyup.enter="!$event.isComposing && search()">
         <div class="admin-audit-plate-actions">
           <button class="admin-audit-search" type="button" @click="search">Buscar</button>
           <button class="admin-history-download__clear" type="button" @click="clearFilters">Limpiar</button>

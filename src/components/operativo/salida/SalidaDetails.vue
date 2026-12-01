@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { registerExit, updateExitObservations } from '@/services/api/salidas'
 import { capitalizeFirstLetter } from '@/utils/text'
 
@@ -7,8 +7,10 @@ const props = defineProps({ record: { type: Object, required: true } })
 const emit = defineEmits(['registered', 'observations-updated', 'back'])
 const observations = ref(capitalizeFirstLetter(props.record.observaciones || ''))
 const observationsSaving = ref(false)
+const observationsSavedMessage = ref('')
 const saving = ref(false)
 const errorMessage = ref('')
+let observationsSavedTimer = null
 const typeName = computed(() => (props.record.tipoVisitante || '').toLowerCase())
 const isTransporter = computed(() => typeName.value.includes('transportadora'))
 const isTaxi = computed(() => typeName.value.includes('taxi'))
@@ -33,7 +35,11 @@ function formatDate(value) {
 function updateObservations(event) {
   observations.value = capitalizeFirstLetter(event.target.value)
   event.target.value = observations.value
+  observationsSavedMessage.value = ''
+  window.clearTimeout(observationsSavedTimer)
 }
+
+onBeforeUnmount(() => window.clearTimeout(observationsSavedTimer))
 
 watch(() => props.record.observaciones, (value) => {
   if (!observationsSaving.value) observations.value = capitalizeFirstLetter(value || '')
@@ -63,6 +69,11 @@ async function saveObservations() {
     const response = await updateExitObservations(props.record.idRegistro, observations.value)
     observations.value = capitalizeFirstLetter(response.data.data.observaciones || '')
     emit('observations-updated', response.data.data)
+    observationsSavedMessage.value = 'Observación actualizada.'
+    window.clearTimeout(observationsSavedTimer)
+    observationsSavedTimer = window.setTimeout(() => {
+      observationsSavedMessage.value = ''
+    }, 3000)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible actualizar las observaciones.'
   } finally {
@@ -105,6 +116,7 @@ async function saveObservations() {
       <label class="exit-observations" :class="{ 'exit-observations--empty': !observations }"><span>OBSERVACIONES <button type="button" :disabled="!observationsChanged || observationsSaving"
             @click="saveObservations">{{ observationsSaving ? 'Guardando...' : 'Guardar' }}</button></span><textarea
           :value="observations" placeholder="Sin observaciones" @input="updateObservations" /></label>
+      <p v-if="observationsSavedMessage" class="exit-observations-saved" role="status">{{ observationsSavedMessage }}</p>
       <section v-if="record.historial?.length" class="exit-history">
         <header><strong>HISTORIAL DE VISITAS</strong><span>{{ record.totalVisitas }} total</span></header>
         <div class="exit-history__latest"><span>ÚLTIMA VISITA</span>

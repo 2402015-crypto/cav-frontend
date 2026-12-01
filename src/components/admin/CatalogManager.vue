@@ -33,7 +33,7 @@ defineEmits(['update:search', 'update:newName', 'update:editingName', 'add', 'ed
     <div class="catalog-manager__toolbar">
       <div class="catalog-manager__search">
         <label for="catalog-search">BUSCAR REGISTROS</label>
-        <input id="catalog-search" :value="search" type="search" placeholder="Buscar en el catálogo..." @input="$emit('update:search', $event.target.value)" />
+        <input id="catalog-search" :value="search" type="search" placeholder="Buscar en el catálogo..." @input="$emit('update:search', $event.target.value)" @compositionend="$emit('update:search', $event.target.value)" @search="$emit('update:search', $event.target.value)" />
       </div>
       <div class="catalog-manager__add">
         <label for="catalog-new-name">AGREGAR NUEVO</label>

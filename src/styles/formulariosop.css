@@ -51,7 +51,7 @@
 .entry-form-fields label {
   display: block;
   color: #68736f;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.25px;
 }
@@ -83,7 +83,7 @@
   background: #eef3f0;
   color: #4a5450;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .entry-form-fields input {
@@ -155,7 +155,7 @@
   background: #fff;
   color: #4a5450;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
 }
 
@@ -169,8 +169,6 @@
 
 @media (max-width: 600px) {
   .entry-suggestions {
-    top: auto;
-    bottom: calc(100% + 4px);
     max-height: 180px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -179,8 +177,6 @@
 
 @media (min-width: 601px) and (max-width: 1024px) {
   .entry-suggestions {
-    top: auto;
-    bottom: calc(100% + 4px);
     max-height: 180px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -672,7 +668,7 @@
   display: block;
   margin-bottom: 7px;
   color: #68736f;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -689,6 +685,7 @@
   border-radius: 9px;
   background: #eef3f0;
   outline: 0;
+  font-size: 12px;
 }
 
 .exit-manual-panel button {
@@ -721,7 +718,7 @@
   display: block;
   margin-bottom: 7px;
   color: #68736f;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -734,7 +731,7 @@
   background: #eef3f0;
   outline: 0;
   color: #3d4542;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .exit-active-panel>input::placeholder {
@@ -911,8 +908,16 @@
 .exit-observations {
   grid-column: 1 / -1;
   color: #68736f;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
+}
+
+.exit-observations-saved {
+  grid-column: 1 / -1;
+  margin: -7px 0 0;
+  color: #4b8b73;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .exit-observations textarea {
@@ -1160,7 +1165,7 @@
   border-radius: 10px;
   background: #eef3f0;
   color: #68736f;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -1328,11 +1333,6 @@
     grid-column: 1 / -1;
   }
 
-  .entry-form-fields input,
-  .entry-form-fields textarea {
-    font-size: 16px;
-  }
-
   .entry-form-fields input {
     height: 46px;
   }
@@ -1352,7 +1352,6 @@
 
   .entry-manual-search input {
     height: 46px;
-    font-size: 16px;
   }
 
   .entry-manual-search button,
@@ -1367,7 +1366,6 @@
 
   .exit-active-panel > input {
     height: 48px;
-    font-size: 16px;
   }
 
   .exit-active-row {
@@ -1383,7 +1381,6 @@
 
   .exit-details-card .exit-observations textarea {
     min-height: 72px;
-    font-size: 16px;
   }
 
   .exit-details-card .exit-observations button {
