@@ -80,4 +80,8 @@ npm run build
 npm run preview
 ```
 
-El build se genera en `dist/`. Esta carpeta es un artefacto local y no debe subirse a GitHub.
+El build se genera en `dist/`. Para compilar el frontend e incluirlo en `cav.jar`, desde la
+raiz del frontend ejecuta `.\build-cav.ps1`. El archivo final queda en
+`..\cav-backend\backend-cav\target\cav.jar`; el servidor no necesita Node.js. Consulta
+[INSTALACION_CAV.md](./INSTALACION_CAV.md) y [DESPLIEGUE_CAV.md](./DESPLIEGUE_CAV.md)
+para los pasos de produccion. No subas `dist/` a GitHub.

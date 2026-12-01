@@ -48,8 +48,10 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-La aplicacion se sirve normalmente en `http://localhost:5173`. Para acceder desde otro
-dispositivo de la red local, inicia Vite y abre `http://172.18.130.80:5173`.
+En desarrollo la aplicacion se sirve normalmente en `http://localhost:5173`. Para
+produccion, ejecuta `.\build-cav.ps1` desde la raiz de este repositorio para compilar Vue
+y empaquetarlo dentro del JAR Spring Boot. Sigue
+[INSTALACION_CAV.md](./INSTALACION_CAV.md) y [DESPLIEGUE_CAV.md](./DESPLIEGUE_CAV.md).
 
 ## Variables de entorno
 
