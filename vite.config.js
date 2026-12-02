@@ -13,7 +13,9 @@ export default defineConfig(({ mode }) => {
   const certificateDirectory = path.resolve(process.cwd(), '.certs')
   const certificateKey = path.join(certificateDirectory, 'cav-key.pem')
   const certificateFile = path.join(certificateDirectory, 'cav.pem')
-  const https = fs.existsSync(certificateKey) && fs.existsSync(certificateFile)
+  const certificatesExist = fs.existsSync(certificateKey) && fs.existsSync(certificateFile)
+  const https = env.CAV_DEV_HTTPS === 'true'
+    || (env.CAV_DEV_HTTPS !== 'false' && certificatesExist)
 
   return {
     plugins: [

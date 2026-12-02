@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import VueApexCharts from 'vue3-apexcharts'
 import { getAdminDashboard } from '@/services/api/dashboardAdmin'
+
+import AdminDataChart from '@/components/admin/AdminDataChart.vue'
 
 const period = ref(7)
 const router = useRouter()
@@ -24,69 +25,10 @@ const dateLabel = computed(() => {
   return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 })
 
-const lineOptions = (color, max = null) => ({
-  chart: {
-    type: 'area',
-    toolbar: { show: false },
-    zoom: { enabled: false },
-    animations: { enabled: true, easing: 'easeout', speed: 520, dynamicAnimation: { enabled: true, speed: 520 } },
-  },
-  colors: [color],
-  stroke: { curve: 'smooth', width: 3 },
-  fill: { type: 'gradient', gradient: { opacityFrom: 0.35, opacityTo: 0.02 } },
-  dataLabels: { enabled: false },
-  grid: { borderColor: '#4b4642', strokeDashArray: 4 },
-  xaxis: { categories: entries.value.map((point) => point.etiqueta), labels: { style: { colors: '#8f8984' } }, axisBorder: { show: false }, axisTicks: { show: false } },
-  yaxis: { max, labels: { style: { colors: '#8f8984' } } },
-  tooltip: { theme: 'dark' },
-})
-
-const entriesSeries = computed(() => [{ name: 'Accesos', data: entries.value.map((point) => Number(point.valor)) }])
-const ocrSeries = computed(() => [{ name: 'Precisión', data: ocr.value.map((point) => Number(point.valor)) }])
-const entriesOptions = computed(() => ({ ...lineOptions('#8fbead'), xaxis: { ...lineOptions('#8fbead').xaxis, categories: entries.value.map((point) => point.etiqueta) } }))
-const ocrOptions = computed(() => ({ ...lineOptions('#69a4ae', 100), xaxis: { ...lineOptions('#69a4ae').xaxis, categories: ocr.value.map((point) => point.etiqueta) }, yaxis: { min: 0, max: 100, labels: { style: { colors: '#8f8984' } } } }))
-
-const barOptions = (color) => ({
-  chart: { type: 'bar', toolbar: { show: false }, animations: { enabled: true, easing: 'easeout', speed: 520, dynamicAnimation: { enabled: true, speed: 520 } } },
-  colors: [color],
-  plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '28px' } },
-  dataLabels: { enabled: false },
-  grid: { borderColor: '#4b4642', strokeDashArray: 4 },
-  xaxis: { labels: { style: { colors: '#8f8984' } }, categories: providers.value.map((item) => item.nombre) },
-  yaxis: { labels: { style: { colors: '#adabaa' } } },
-  tooltip: { theme: 'dark' },
-})
-
-const providerSeries = computed(() => [{ name: 'Accesos', data: providers.value.map((item) => item.accesos) }])
 const providerMax = computed(() => {
   const highest = providers.value.reduce((maximum, item) => Math.max(maximum, Number(item.accesos) || 0), 0)
   return Math.max(2, Math.ceil(highest / 2) * 2)
 })
-const providerTickAmount = computed(() => providerMax.value / 2)
-const providerOptions = computed(() => ({
-  ...barOptions('#c6a463'),
-  xaxis: {
-    ...barOptions('#c6a463').xaxis,
-    min: 0,
-    max: providerMax.value,
-    tickAmount: providerTickAmount.value,
-  },
-}))
-const transportOptions = computed(() => ({
-  chart: { type: 'donut', toolbar: { show: false }, animations: { enabled: true, easing: 'easeout', speed: 520, animateGradually: { enabled: true, delay: 0 }, dynamicAnimation: { enabled: true, speed: 520 } } },
-  labels: transporters.value.map((item) => item.nombre),
-  colors: ['#aa95bd', '#8dc1c9', '#c6a463', '#8fbead', '#b48f9a', '#7c9fb0'],
-  dataLabels: {
-    enabled: true,
-    formatter: (value) => `${Number(value).toFixed(1)}%`,
-    textAnchor: 'middle',
-    style: { fontSize: '11px', fontWeight: 700, colors: ['#f6f1e7'] },
-    dropShadow: { enabled: false },
-  },
-  legend: { show: false },
-  plotOptions: { pie: { donut: { size: '58%' } } },
-  tooltip: { theme: 'dark' },
-}))
 
 async function loadDashboard() {
   loading.value = !dashboard.value
@@ -219,19 +161,19 @@ onBeforeUnmount(() => window.clearInterval(refreshTimer))
         <div class="admin-dashboard__charts-track" :style="{ transform: `translateX(-${activeChart * 100}%)` }">
           <article class="admin-chart-card admin-chart-card--slide" :class="{ active: activeChart === 0 }">
             <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--jade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M12 8l4 4-4 4M16 5h4v14h-4" /></svg></span><div><p class="admin-chart-card__tag">DATA/01 <span>— EN VIVO</span></p><h3>Entradas por día</h3><p>Actividad acumulada · últimos {{ period }} días</p></div></div><strong>{{ periodEntriesTotal }}</strong></div>
-            <VueApexCharts :key="`entries-${activeChart}`" type="area" height="310" :options="entriesOptions" :series="entriesSeries" />
+            <AdminDataChart type="area" :categories="entries.map((point) => point.etiqueta)" :data="entries.map((point) => Number(point.valor))" color="#8fbead" />
           </article>
           <article class="admin-chart-card admin-chart-card--slide admin-chart-card--providers" :class="{ active: activeChart === 1 }">
             <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" /></svg></span><div><p class="admin-chart-card__tag admin-chart-card__tag--gold">DATA/02 <span>— EN VIVO</span></p><h3>Proveedores frecuentes</h3><p>{{ period === 30 ? 'Proveedores con más visitas en los últimos 30 días.' : 'Proveedores con al menos 2 registros de acceso en los últimos 7 días.' }}</p></div></div><strong>{{ providers.length }}</strong></div>
             <div class="admin-chart-card__provider-chart">
-              <VueApexCharts :key="`providers-${activeChart}`" type="bar" height="310" :options="providerOptions" :series="providerSeries" />
+              <AdminDataChart type="bar" :categories="providers.map((item) => item.nombre)" :data="providers.map((item) => item.accesos)" :max="providerMax" color="#c6a463" />
             </div>
           </article>
           <article class="admin-chart-card admin-chart-card--slide admin-chart-card--transporters" :class="{ active: activeChart === 2 }">
             <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 10h3l3 3v4h-6zM7 17a2 2 0 1 1-4 0M18 17a2 2 0 1 1-4 0" /></svg></span><div><p class="admin-chart-card__tag admin-chart-card__tag--lilac">DATA/03 <span>— EN VIVO</span></p><h3>Transportadoras frecuentes</h3><p>Participación por cantidad de accesos</p></div></div><strong>{{ transporters.length }}</strong></div>
             <div class="admin-chart-card__transport-chart">
               <div class="admin-chart-card__donut">
-                <VueApexCharts :key="`transporters-${activeChart}`" type="donut" height="330" :options="transportOptions" :series="transporters.map((item) => item.accesos)" />
+                <AdminDataChart type="donut" :labels="transporters.map((item) => item.nombre)" :data="transporters.map((item) => item.accesos)" :colors="['#aa95bd', '#8dc1c9', '#c6a463', '#8fbead', '#b48f9a', '#7c9fb0']" />
               </div>
               <div class="admin-chart-card__transport-list" aria-label="Desglose de transportadoras">
                 <div v-for="(transporter, index) in transporters" :key="transporter.nombre" class="admin-chart-card__transport-item">
@@ -244,7 +186,7 @@ onBeforeUnmount(() => window.clearInterval(refreshTimer))
           </article>
           <article class="admin-chart-card admin-chart-card--slide" :class="{ active: activeChart === 3 }">
             <div class="admin-chart-card__heading"><div class="admin-chart-card__title"><span class="admin-chart-card__icon admin-chart-card__icon--cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3M16 20h3a1 1 0 0 0 1-1v-3" /></svg></span><div><p class="admin-chart-card__tag admin-chart-card__tag--cyan">DATA/04 <span>— EN VIVO</span></p><h3>Desempeño OCR</h3><p>Precisión del reconocimiento de placas</p></div></div><strong>{{ summary.precisionOcr ?? 0 }}%</strong></div>
-            <VueApexCharts :key="`ocr-${activeChart}`" type="area" height="310" :options="ocrOptions" :series="ocrSeries" />
+            <AdminDataChart type="area" :categories="ocr.map((point) => point.etiqueta)" :data="ocr.map((point) => Number(point.valor))" :max="100" color="#69a4ae" />
           </article>
         </div>
       </section>

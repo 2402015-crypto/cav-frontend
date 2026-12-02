@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DownloadRangePanel from '@/components/admin/DownloadRangePanel.vue'
 import { listAccessHistory } from '@/services/api/salidas'
+import { createExcelBlob, createPdfBlob, downloadBlob } from '@/utils/reportExport'
 
 const router = useRouter()
 const route = useRoute()
@@ -194,79 +195,6 @@ function clearFilters() {
   loadHistory()
 }
 
-function downloadFile(content, filename, type) {
-  const normalizedContent = type.includes('excel') || type.includes('spreadsheet')
-    ? `\uFEFF${content}`
-    : content
-  const blob = new Blob([normalizedContent], { type })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function pdfText(value) {
-  return String(value ?? '—')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\x20-\x7E]/g, '')
-    .replace(/([\\()])/g, '\\$1')
-}
-
-function createPdf(recordsToExport) {
-  const lines = [
-    'HISTORIAL DE REGISTROS',
-    `Periodo: ${fromDate.value} a ${toDate.value}`,
-    '',
-    'PLACA | CONDUCTOR | EMPRESA | TIPO | ENTRADA | SALIDA',
-    ...recordsToExport.map(record => [
-      record.placa || '—',
-      record.conductor || '—',
-      record.empresa || record.transportadora || '—',
-      visitorCategory(record.tipoVisitante),
-      formatExportDate(record.fechaEntrada),
-      formatExportDate(record.fechaSalida),
-    ].join(' | ')),
-  ]
-  const content = [
-    'BT',
-    '/F1 8 Tf',
-    '40 800 Td',
-    ...lines.flatMap((line, index) => [index ? '0 -14 Td' : '', `(${pdfText(line)}) Tj`]),
-    'ET',
-  ].filter(Boolean).join('\n')
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-  ]
-  let pdf = '%PDF-1.4\n'
-  const offsets = [0]
-  objects.forEach((object, index) => {
-    offsets.push(pdf.length)
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
-  })
-  const xrefOffset = pdf.length
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
-  offsets.slice(1).forEach(offset => {
-    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`
-  })
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
-  return pdf
-}
-
-function escapeHtml(value) {
-  return String(value ?? '—')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
-
 async function recordsForExport() {
   const response = await listAccessHistory({ desde: fromDate.value, hasta: toDate.value })
   return response.data.data || []
@@ -278,9 +206,24 @@ async function downloadExcel() {
   errorMessage.value = ''
   try {
     const exportRecords = await recordsForExport()
-    const rows = exportRecords.map(record => `<tr><td>${escapeHtml(record.placa)}</td><td>${escapeHtml(record.conductor)}</td><td>${escapeHtml(record.empresa || record.transportadora)}</td><td>${escapeHtml(visitorCategory(record.tipoVisitante))}</td><td>${escapeHtml(formatExportDate(record.fechaEntrada))}</td><td>${escapeHtml(formatExportDate(record.fechaSalida))}</td></tr>`).join('')
-    const table = `<table><thead><tr><th>Placa</th><th>Conductor</th><th>Empresa o transportadora</th><th>Tipo</th><th>Entrada</th><th>Salida</th></tr></thead><tbody>${rows}</tbody></table>`
-    downloadFile(`<html><meta charset="UTF-8"><body>${table}</body></html>`, `historial-registros-${fromDate.value}-${toDate.value}.xls`, 'application/vnd.ms-excel;charset=utf-8')
+    const columns = [
+      { key: 'placa', label: 'Placa', width: 15 },
+      { key: 'conductor', label: 'Conductor', width: 26 },
+      { key: 'empresa', label: 'Empresa o transportadora', width: 30 },
+      { key: 'tipo', label: 'Tipo', width: 18 },
+      { key: 'entrada', label: 'Entrada', width: 22 },
+      { key: 'salida', label: 'Salida', width: 22 },
+    ]
+    const rows = exportRecords.map(record => ({
+      placa: record.placa || '—',
+      conductor: record.conductor || '—',
+      empresa: record.empresa || record.transportadora || '—',
+      tipo: visitorCategory(record.tipoVisitante),
+      entrada: formatExportDate(record.fechaEntrada),
+      salida: formatExportDate(record.fechaSalida),
+    }))
+    const blob = await createExcelBlob({ columns, rows, sheetName: 'Registros' })
+    downloadBlob(blob, `historial-registros-${fromDate.value}-${toDate.value}.xlsx`)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible generar el archivo de Excel.'
   } finally {
@@ -294,7 +237,29 @@ async function downloadPdf() {
   errorMessage.value = ''
   try {
     const exportRecords = await recordsForExport()
-    downloadFile(createPdf(exportRecords), `historial-registros-${fromDate.value}-${toDate.value}.pdf`, 'application/pdf')
+    const columns = [
+      { key: 'placa', label: 'Placa' },
+      { key: 'conductor', label: 'Conductor' },
+      { key: 'empresa', label: 'Empresa o transportadora' },
+      { key: 'tipo', label: 'Tipo' },
+      { key: 'entrada', label: 'Entrada' },
+      { key: 'salida', label: 'Salida' },
+    ]
+    const rows = exportRecords.map(record => ({
+      placa: record.placa || '—',
+      conductor: record.conductor || '—',
+      empresa: record.empresa || record.transportadora || '—',
+      tipo: visitorCategory(record.tipoVisitante),
+      entrada: formatExportDate(record.fechaEntrada),
+      salida: formatExportDate(record.fechaSalida),
+    }))
+    const blob = await createPdfBlob({
+      title: 'Historial de registros',
+      period: `${fromDate.value} a ${toDate.value}`,
+      columns,
+      rows,
+    })
+    downloadBlob(blob, `historial-registros-${fromDate.value}-${toDate.value}.pdf`)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible generar el archivo PDF.'
   } finally {

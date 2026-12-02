@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { registerAuditExport } from '@/services/api/auditoria'
+import { createExcelBlob, createPdfBlob, downloadBlob } from '@/utils/reportExport'
 
 const props = defineProps({
   title: { type: String, default: 'Descargar registros' },
@@ -103,23 +104,6 @@ function isDisabled(day) {
   return `${year}-${month}-${String(day).padStart(2, '0')}` < fromDate.value
 }
 
-function downloadFile(content, filename, type) {
-  const normalizedContent = type.includes('excel') || type.includes('spreadsheet')
-    ? `\uFEFF${content}`
-    : content
-  const blob = new Blob([normalizedContent], { type })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function escapeHtml(value) {
-  return String(value ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
-
 function formatDate(value) {
   return value ? new Date(value).toLocaleString('es-MX') : '—'
 }
@@ -140,69 +124,6 @@ function auditId(value) {
   return value === null || value === undefined ? 'N/A' : `RE-${String(value).padStart(4, '0')}`
 }
 
-function createAuditPdf(records) {
-  const text = value => String(value ?? 'N/A').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').replace(/([\\()])/g, '\\$1')
-  const lines = [
-    'BITACORA DEL SISTEMA',
-    `Periodo: ${fromDate.value} a ${toDate.value}`,
-    '',
-    'ID | USUARIO | ACCION | FECHA | HORA',
-    ...records.map(record => [
-      auditId(record.id),
-      exportValue(record.usuario),
-      exportValue(record.descripcion || record.accion),
-      record.fecha ? new Date(record.fecha).toLocaleDateString('es-MX') : 'N/A',
-      record.fecha ? new Date(record.fecha).toLocaleTimeString('es-MX') : 'N/A',
-    ].map(text).join(' | ')),
-  ]
-  const content = ['BT', '/F1 8 Tf', '40 800 Td', ...lines.flatMap((line, index) => [index ? '0 -14 Td' : '', `(${text(line)}) Tj`]), 'ET'].filter(Boolean).join('\n')
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-  ]
-  let pdf = '%PDF-1.4\n'
-  const offsets = [0]
-  objects.forEach((object, index) => { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n` })
-  const xrefOffset = pdf.length
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
-  return pdf
-}
-
-function createPdf(records) {
-  const text = value => String(value ?? '—').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').replace(/([\\()])/g, '\\$1')
-  const lines = [
-    props.title.toUpperCase(),
-    `Periodo: ${fromDate.value} a ${toDate.value}`,
-    '',
-    'PLACA | CONDUCTOR | EMPRESA | TIPO | ENTRADA | SALIDA',
-    ...records.map(record => [
-      exportValue(record.placa),
-      exportValue(record.conductor),
-      exportValue(record.empresa || record.transportadora),
-      exportValue(typeLabel(record.tipoVisitante)),
-      formatDate(record.fechaEntrada || record.entrada),
-      formatDate(record.fechaSalida || record.salida),
-    ].map(text).join(' | ')),
-  ]
-  const content = ['BT', '/F1 8 Tf', '40 800 Td', ...lines.flatMap((line, index) => [index ? '0 -14 Td' : '', `(${text(line)}) Tj`]), 'ET'].filter(Boolean).join('\n')
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-  ]
-  let pdf = '%PDF-1.4\n'
-  const offsets = [0]
-  objects.forEach((object, index) => { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n` })
-  const xrefOffset = pdf.length
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
-  return pdf
-}
-
 async function exportRecords(format) {
   if (!hasDateRange.value || exporting.value) return
   validateDates()
@@ -211,17 +132,49 @@ async function exportRecords(format) {
   errorMessage.value = ''
   try {
     const records = await props.loadRecords({ desde: fromDate.value, hasta: toDate.value })
-    if (props.exportMode === 'audit' && format === 'excel') {
-      const rows = records.map(record => `<tr><td>${escapeHtml(auditId(record.id))}</td><td>${escapeHtml(exportValue(record.usuario))}</td><td>${escapeHtml(exportValue(record.descripcion || record.accion))}</td><td>${escapeHtml(record.fecha ? new Date(record.fecha).toLocaleDateString('es-MX') : 'N/A')}</td><td>${escapeHtml(record.fecha ? new Date(record.fecha).toLocaleTimeString('es-MX') : 'N/A')}</td></tr>`).join('')
-      downloadFile(`<html><head><meta charset="UTF-8"></head><body><table><thead><tr><th>ID</th><th>Usuario</th><th>Acción</th><th>Fecha</th><th>Hora</th></tr></thead><tbody>${rows}</tbody></table></body></html>`, `${props.filePrefix}-${fromDate.value}-${toDate.value}.xls`, 'application/vnd.ms-excel;charset=utf-8')
-    } else if (props.exportMode === 'audit') {
-      downloadFile(createAuditPdf(records), `${props.filePrefix}-${fromDate.value}-${toDate.value}.pdf`, 'application/pdf')
-    } else if (format === 'excel') {
-      const rows = records.map(record => `<tr><td>${escapeHtml(exportValue(record.placa))}</td><td>${escapeHtml(exportValue(record.conductor))}</td><td>${escapeHtml(exportValue(record.empresa || record.transportadora))}</td><td>${escapeHtml(exportValue(typeLabel(record.tipoVisitante)))}</td><td>${escapeHtml(formatDate(record.fechaEntrada || record.entrada))}</td><td>${escapeHtml(formatDate(record.fechaSalida || record.salida))}</td></tr>`).join('')
-      downloadFile(`<html><head><meta charset="UTF-8"></head><body><table><thead><tr><th>Placa</th><th>Conductor</th><th>Empresa</th><th>Tipo</th><th>Entrada</th><th>Salida</th></tr></thead><tbody>${rows}</tbody></table></body></html>`, `${props.filePrefix}-${fromDate.value}-${toDate.value}.xls`, 'application/vnd.ms-excel;charset=utf-8')
-    } else {
-      downloadFile(createPdf(records), `${props.filePrefix}-${fromDate.value}-${toDate.value}.pdf`, 'application/pdf')
-    }
+    const isAudit = props.exportMode === 'audit'
+    const columns = isAudit
+      ? [
+          { key: 'id', label: 'ID', width: 14 },
+          { key: 'usuario', label: 'Usuario', width: 24 },
+          { key: 'accion', label: 'Acción', width: 48 },
+          { key: 'fecha', label: 'Fecha', width: 16 },
+          { key: 'hora', label: 'Hora', width: 14 },
+        ]
+      : [
+          { key: 'placa', label: 'Placa', width: 15 },
+          { key: 'conductor', label: 'Conductor', width: 26 },
+          { key: 'empresa', label: 'Empresa', width: 28 },
+          { key: 'tipo', label: 'Tipo', width: 18 },
+          { key: 'entrada', label: 'Entrada', width: 22 },
+          { key: 'salida', label: 'Salida', width: 22 },
+        ]
+    const rows = isAudit
+      ? records.map(record => ({
+          id: auditId(record.id),
+          usuario: exportValue(record.usuario),
+          accion: exportValue(record.descripcion || record.accion),
+          fecha: record.fecha ? new Date(record.fecha).toLocaleDateString('es-MX') : 'N/A',
+          hora: record.fecha ? new Date(record.fecha).toLocaleTimeString('es-MX') : 'N/A',
+        }))
+      : records.map(record => ({
+          placa: exportValue(record.placa),
+          conductor: exportValue(record.conductor),
+          empresa: exportValue(record.empresa || record.transportadora),
+          tipo: typeLabel(record.tipoVisitante),
+          entrada: formatDate(record.fechaEntrada || record.entrada),
+          salida: formatDate(record.fechaSalida || record.salida),
+        }))
+    const filename = `${props.filePrefix}-${fromDate.value}-${toDate.value}.${format === 'excel' ? 'xlsx' : 'pdf'}`
+    const blob = format === 'excel'
+      ? await createExcelBlob({ columns, rows, sheetName: isAudit ? 'Bitácora' : 'Registros' })
+      : await createPdfBlob({
+          title: props.title,
+          period: `${fromDate.value} a ${toDate.value}`,
+          columns,
+          rows,
+        })
+    downloadBlob(blob, filename)
     await registerAuditExport(`Exportó reporte ${props.title} del ${fromDate.value} al ${toDate.value} en formato ${format.toUpperCase()}.`)
   } catch (error) {
     errorMessage.value = error.response?.data?.message || 'No fue posible generar la descarga.'
