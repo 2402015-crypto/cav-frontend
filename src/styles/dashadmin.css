@@ -419,6 +419,11 @@
     width: 100%;
 }
 
+.admin-chart-card--providers .apexcharts-canvas,
+.admin-chart-card--providers .apexcharts-canvas svg {
+    width: 100% !important;
+}
+
 .admin-chart-card--transporters {
     min-height: 490px;
 }
