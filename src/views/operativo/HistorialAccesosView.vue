@@ -160,8 +160,8 @@ onBeforeUnmount(() => {
       <form v-if="filtersOpen" class="access-history-filters" @submit.prevent>
         <label>EMPRESA<input v-model="company" type="search" placeholder="Empresa" @compositionend="onCompanyInput" @search="onCompanyInput" /></label>
         <label>TIPO DE VISITANTE<select v-model="visitorType"><option value="">Todos</option><option v-for="type in visitorTypes" :key="type" :value="type">{{ type }}</option></select></label>
-        <label>DESDE<input v-model="fromDate" type="date" @click="openDatePicker" /></label>
-        <label>HASTA<input v-model="toDate" type="date" @click="openDatePicker" /></label>
+        <label>DESDE<span class="access-history-date-filter"><input v-model="fromDate" type="date" @click="openDatePicker" /><svg v-if="!fromDate" class="access-history-date-filter__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg></span></label>
+        <label>HASTA<span class="access-history-date-filter"><input v-model="toDate" type="date" @click="openDatePicker" /><svg v-if="!toDate" class="access-history-date-filter__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg></span></label>
         <div class="access-history-filters__actions">
           <button class="access-history-filter-clear" type="button" @click="clearFilters">Limpiar</button>
         </div>

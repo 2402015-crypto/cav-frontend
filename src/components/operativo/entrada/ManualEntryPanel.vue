@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { searchManualEntry } from '@/services/api/entradas'
 
 const emit = defineEmits(['back', 'complete'])
@@ -13,10 +13,11 @@ const lookup = ref(null)
 
 const canSearch = computed(() => plate.value.trim().length > 0)
 
-watch(plate, (value) => {
-  const normalized = value.toUpperCase()
-  if (value !== normalized) plate.value = normalized
-}, { flush: 'sync' })
+function updatePlate(event) {
+  const normalized = event.target.value.toUpperCase()
+  event.target.value = normalized
+  plate.value = normalized
+}
 
 async function searchVehicle() {
   if (!canSearch.value) return
@@ -46,7 +47,7 @@ function continueToForm() {
     <p>Ingresa la placa del vehículo manualmente.</p>
     <label for="manual-plate">NÚMERO DE PLACA</label>
     <div class="entry-manual-search">
-      <input id="manual-plate" v-model="plate" type="text" maxlength="30" placeholder="AAA-000-A" @keyup.enter="searchVehicle" />
+      <input id="manual-plate" :value="plate" type="text" maxlength="30" placeholder="AAA-000-A" @input="updatePlate" @keyup.enter="searchVehicle" />
       <button type="button" :disabled="!canSearch || loading" @click="searchVehicle">{{ loading ? 'Buscando...' : 'Buscar' }}</button>
     </div>
 

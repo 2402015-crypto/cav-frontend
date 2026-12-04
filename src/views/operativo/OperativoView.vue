@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AccountDrawer from '@/components/operativo/AccountDrawer.vue'
@@ -11,12 +11,31 @@ import { getDailyStats } from '@/services/api/entradas'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const shell = ref(null)
 const accountOpen = ref(false)
 const aboutOpen = ref(false)
 const logoutConfirmationOpen = ref(false)
 const signingOut = ref(false)
 const dailyStats = ref({ registros: 0, entradas: 0, salidas: 0 })
 let dailyStatsTimer = null
+const visualViewport = window.visualViewport
+
+function syncMobileViewport() {
+  if (!shell.value) return
+  if (window.matchMedia('(max-width: 600px)').matches) {
+    const height = visualViewport?.height || window.innerHeight
+    document.documentElement.classList.add('operative-mobile-scroll-lock')
+    document.documentElement.style.setProperty('--operative-viewport-height', `${height}px`)
+    const focused = document.activeElement
+    if (focused instanceof HTMLElement && shell.value.contains(focused)
+      && focused.matches('input, textarea, select')) {
+      window.requestAnimationFrame(() => focused.scrollIntoView({ block: 'nearest', behavior: 'auto' }))
+    }
+  } else {
+    document.documentElement.classList.remove('operative-mobile-scroll-lock')
+    document.documentElement.style.removeProperty('--operative-viewport-height')
+  }
+}
 
 function openAccount() {
   accountOpen.value = true
@@ -78,11 +97,23 @@ async function confirmLogout() {
   await logout()
 }
 
-onBeforeUnmount(() => window.clearInterval(dailyStatsTimer))
+onMounted(() => {
+  syncMobileViewport()
+  window.addEventListener('resize', syncMobileViewport)
+  visualViewport?.addEventListener('resize', syncMobileViewport)
+})
+
+onBeforeUnmount(() => {
+  window.clearInterval(dailyStatsTimer)
+  window.removeEventListener('resize', syncMobileViewport)
+  visualViewport?.removeEventListener('resize', syncMobileViewport)
+  document.documentElement.classList.remove('operative-mobile-scroll-lock')
+  document.documentElement.style.removeProperty('--operative-viewport-height')
+})
 </script>
 
 <template>
-  <div class="operative-shell">
+  <div ref="shell" class="operative-shell">
     <header class="operative-header">
       <img class="operative-logo" :src="logo" alt="Chablé Maroma" />
       <button class="operative-profile" type="button" aria-label="Abrir menú de cuenta" @click="openAccount">

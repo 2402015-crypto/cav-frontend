@@ -1020,6 +1020,32 @@
   appearance: none;
 }
 
+.access-history-date-filter {
+  position: relative;
+  display: block;
+  margin-top: 5px;
+}
+
+.access-history-filters .access-history-date-filter input[type="date"] {
+  margin-top: 0;
+  padding-left: 29px;
+}
+
+.access-history-date-filter__icon {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: #8ca0b8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  pointer-events: none;
+}
+
 .access-history-filters input[type="date"]::-webkit-calendar-picker-indicator {
   width: 13px;
   height: 13px;
@@ -2738,6 +2764,21 @@
 }
 
 @media (max-width: 600px) {
+  html.operative-mobile-scroll-lock,
+  html.operative-mobile-scroll-lock body {
+    height: var(--operative-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .operative-shell {
+    display: flex;
+    height: var(--operative-viewport-height, 100dvh);
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
   .entry-page--capture {
     width: 100%;
   }
@@ -2763,8 +2804,16 @@
   }
 
   .operative-main {
+    height: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     padding-top: 50px;
     padding-bottom: 49px;
+    scroll-padding-block: 12px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .operative-section {
