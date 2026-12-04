@@ -1,105 +1,131 @@
-# Despliegue y mantenimiento de CAV
+# Despliegue de producción CAV en Windows Server
 
-## Arquitectura de despliegue
+## Arquitectura
 
-- `cav.jar`: Spring Boot, API y recursos estaticos del frontend Vue.
-- MySQL 8: servicio de base de datos; recomendado loopback si esta en el mismo servidor.
-- `ocr-service`: proceso Python/FastAPI independiente que usa FastALPR y ONNX Runtime.
-- HTTPS: servido por el Tomcat embebido en Spring Boot con keystore PKCS12. No se requiere Docker ni Nginx.
+- `C:\Servicios\CAV\cav.jar`: Spring Boot y frontend Vue incluido en el mismo JAR.
+- MySQL Server local: `127.0.0.1:3306`, base `cav`. El puerto 3306 no debe publicarse en la red.
+- FastALPR/FastAPI en `127.0.0.1:5000`; el puerto 5000 no debe publicarse en la red.
+- HTTPS en el puerto 8443, servido directamente por Spring Boot/Tomcat.
+- Los servicios Windows se administran con WinSW x64. El instalador descarga una versión fijada, comprueba SHA-256 y genera las configuraciones locales.
 
-El directorio `dist` de Vue debe generarse antes del empaquetado Maven. La ruta puede sobreescribirse con `-Dfrontend.dist.dir=...`.
+## Dependencias
 
-## Generar el JAR final
+Instala antes de iniciar la aplicación:
 
-Requisitos de build: Node.js 22.18+ o 24.12+, npm, JDK 21, y acceso al Maven Wrapper/dependencias si no estan en cache.
+1. Windows Server x64, con permisos de administrador para registrar servicios y firewall.
+2. Java 21 x64 (JRE basta para ejecutar el JAR; JDK requerido para compilar).
+3. MySQL Server instalado como servicio local, escuchando en loopback en `3306`.
+4. Python 3.11 o posterior x64 y Python Launcher (`py.exe`). El instalador crea `ocr-service\.venv` e instala `requirements_python.txt`.
+5. Acceso saliente HTTPS durante la primera instalación para descargar paquetes Python y los modelos FastALPR/ONNX. No se requiere Node.js ni Maven en el servidor.
+6. Certificado HTTPS emitido por una CA confiable para el hostname que utilizarán las tabletas, con Subject Alternative Name (DNS/IP) correspondiente. El JAR actual requiere un keystore PKCS12 en `C:\Servicios\CAV\cav-keystore.p12`, alias `cav`.
 
-Desde `cav-frontend`:
+El keystore actualmente suministrado abre con la contraseña configurada, contiene una clave privada válida hasta noviembre de 2036 y el alias `cav`. Sin embargo, es autofirmado, no incluye SAN y su CN es `Bryan M`; Spring puede iniciar TLS con él, pero los navegadores no lo confiarán para `localhost`, una IP o el hostname real. Reemplázalo por un certificado confiable con SAN antes de usar cámara/OCR desde tablets; no desactives la validación del certificado.
+
+## Generar el artefacto
+
+En la máquina de build, desde `cav-frontend`:
 
 ```powershell
 .\build-cav.ps1
 ```
 
-El script ejecuta `npm ci`, `npm run build`, y luego desde `cav-backend/backend-cav` ejecuta:
+Requiere Node.js/npm y JDK 21. Compila Vue, ejecuta `mvnw clean verify` y produce:
 
-```powershell
-.\mvnw.cmd --batch-mode "-Dfrontend.dist.dir=C:\ruta\cav-frontend\dist" clean verify
+```text
+cav-backend\backend-cav\target\cav.jar
 ```
 
-El resultado es `cav-backend/backend-cav/target/cav.jar`. Comprueba antes de copiar:
+Comprueba que el JAR lleva el frontend:
 
 ```powershell
-jar tf C:\Sistemas\CAV\cav-backend\backend-cav\target\cav.jar |
-  Select-String 'BOOT-INF/classes/static/(index.html|assets/)'
+jar tf .\cav-backend\backend-cav\target\cav.jar |
+  Select-String 'BOOT-INF/classes/static/index.html'
 ```
 
-El JAR debe listar `BOOT-INF/classes/static/index.html` y recursos bajo `static/assets/`. `clean verify` tambien ejecuta las pruebas backend. No publiques `.env`, certificados, `target`, `node_modules`, entornos virtuales Python ni cache de modelos dentro del repositorio.
+Las credenciales MySQL son configuración de runtime; no se empaquetan en el JAR. Para actualizar solo la aplicación no reconstruyas ni reemplaces `.env.production` o el XML privado del servicio.
 
-## Desplegar una nueva version
+## Preparar el servidor
 
-1. Generar y validar el JAR en una maquina de build limpia.
-2. Registrar version/commit y checksum SHA-256 del artefacto.
-3. Notificar mantenimiento y detener la tarea/proceso Java. Mantener OCR activo salvo cambio de sus dependencias.
-4. Ejecutar respaldo de MySQL y probar que el archivo no este vacio.
-5. Copiar `cav.jar` nuevo a una carpeta temporal; verificar checksum y permisos.
-6. Renombrar el JAR activo a `cav-previous.jar` y mover el nuevo a `C:\CAV\app\cav.jar`. Windows no permite reemplazar el archivo mientras Java lo tiene abierto; detener primero el proceso.
-7. Si la version requiere cambios de esquema, revisar y ejecutar el SQL de migracion aprobado antes de arrancar. Flyway esta desactivado en produccion y Hibernate solo valida el esquema.
-8. Arrancar Java, revisar `C:\CAV\logs\cav.log`, HTTPS, health, acceso y OCR.
-9. Mantener la version anterior y el respaldo hasta aprobar la verificacion funcional.
-
-No sobrescribir bases de datos reales con `cav.sql`; es un esquema/seed inicial. Para evolucionar el esquema, crear una migracion SQL versionada, ensayarla sobre una copia restaurada y documentar compatibilidad de rollback.
-
-## Reiniciar y detener
-
-En la consola que ejecuto Java, `Ctrl+C` detiene el proceso. Luego:
+1. Instala y arranca MySQL. Crea/restaura el esquema `cav` desde `cav-backend\cav.sql`; `application-prod.properties` usa `ddl-auto=validate` y Flyway está desactivado, por lo que la aplicación no crea el esquema.
+2. Copia el JAR a `C:\Servicios\CAV\cav.jar`.
+3. Copia `app.py`, `detector.py` y `requirements_python.txt` desde `cav-backend\ocr-service` a `C:\Servicios\CAV\ocr-service`.
+4. Coloca el keystore correspondiente en `C:\Servicios\CAV\cav-keystore.p12`; protege el archivo y la clave privada con ACL de administradores/SYSTEM.
+5. Copia el contenido de `deploy\windows` a `C:\Servicios\CAV`, sin reemplazar el `.env.production` privado. Si aún no existe, parte de `.env.production.example`.
+6. Configura `C:\Servicios\CAV\.env.production`. El archivo de ejemplo no contiene secretos. Restringe el archivo real a SYSTEM y Administradores:
 
 ```powershell
-Set-Location C:\CAV\app
-java -jar cav.jar
+icacls C:\Servicios\CAV\.env.production /inheritance:r `
+  /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)'
 ```
 
-En el Programador de tareas, configura acciones separadas para OCR (`powershell.exe -NoProfile -File C:\CAV\ocr\run-ocr.ps1`) y Java (`java.exe -jar C:\CAV\app\cav.jar`), con directorio de trabajo adecuado, inicio automatico y reinicio si falla. Detener la tarea correspondiente antes de reemplazar el JAR. Los secretos deben estar disponibles para la cuenta de servicio; no incrustarlos en los argumentos de la tarea.
+El ejemplo configura `DB_USERNAME=cav_app` y deja un marcador en `DB_PASSWORD`. Sustitúyelo por una clave aleatoria local de al menos 32 caracteres. No guardes el valor real en Git ni dentro del JAR; el build empaqueta la aplicación, no las credenciales de runtime.
 
-Verificacion rapida despues de reiniciar:
+7. Copia `cav-app-user.sql.example` a `cav-app-user.sql` en `C:\Servicios\CAV`, sustituye ahí el marcador por la misma clave elegida para `DB_PASSWORD` y ejecútalo desde una sesión interactiva de MySQL. El archivo `.sql` local está excluido de Git. La cuenta recibe únicamente `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `cav.*`; no requiere permisos para crear o alterar tablas, pues producción usa `ddl-auto=validate` y Flyway está desactivado.
+
+8. Ejecuta PowerShell como administrador desde `C:\Servicios\CAV`. El instalador y `check-cav.ps1` deben ejecutarse elevados porque el archivo de entorno está restringido a SYSTEM y Administradores:
 
 ```powershell
-Invoke-RestMethod https://localhost:8443/actuator/health
-Invoke-RestMethod http://127.0.0.1:5000/health
+.\install-cav-services.ps1
 ```
 
-## Reemplazo y rollback
+El instalador valida Java 21, JAR, variables, que la cuenta de BD no sea `root`, que la contraseña no sea el marcador y tenga al menos 32 caracteres, el secreto JWT, alias/contraseña PKCS12, MySQL local y dependencias Python; configura dos servicios automáticos con reinicio tras fallo. El XML del backend recibe las variables del `.env.production` durante la instalación. Descarga WinSW v2.14.2 x64 desde la publicación oficial y comprueba su SHA-256 antes de instalar. Añade una regla de firewall para TCP/8443 limitada a perfiles Domain/Private y `LocalSubnet`; no abre 3306 ni 5000.
 
-Si la version nueva falla:
-
-1. Detener Java y conservar los logs de error.
-2. Restaurar `cav-previous.jar` como `cav.jar`.
-3. Revertir el cambio de esquema solo con un plan de rollback probado; en caso contrario restaurar la base de datos desde el respaldo y considerar las escrituras posteriores.
-4. Reiniciar y repetir health, login y flujos minimos.
-5. No borrar logs, respaldos ni versiones anteriores hasta cerrar el incidente.
-
-## Respaldos
-
-Ejemplo de respaldo consistente para MySQL/InnoDB (el cliente solicita la contraseña):
+## Inicio, validación y mantenimiento
 
 ```powershell
-New-Item -ItemType Directory -Force C:\CAV\backups | Out-Null
-mysqldump.exe -u cav_backup -p --single-transaction --routines --triggers --events cav `
-  --result-file="C:\CAV\backups\cav-$(Get-Date -Format yyyyMMdd-HHmmss).sql"
+.\start-cav.ps1
+.\check-cav.ps1 -BaseUrl https://<hostname-con-certificado>:8443 -Username <usuario-admin>
+.\stop-cav.ps1
+.\restart-cav.ps1
 ```
 
-Restringir ACL de `cav_backup` y los dumps. Guardar copias cifradas fuera del servidor, definir retencion y probar restauracion en una base aislada. Para restaurar, detener Java, verificar el nombre/base de destino, restaurar el dump y validar datos/esquema antes de reiniciar.
+`check-cav.ps1` pide la contraseña de forma segura si no se proporciona. Comprueba `/health` del OCR, HTTPS con validación normal de certificados, `/actuator/health` (incluida la salud del datasource), el `index.html` del JAR, autenticación JWT y el dashboard administrativo. Requiere credenciales de un usuario administrador activo. No acepta una opción para saltarse la validación TLS.
 
-## Mantenimiento preventivo
+### Diagnóstico de conexión MySQL
 
-- Aplicar parches Windows, Java 21, MySQL, Node de build y Python con una ventana de mantenimiento y pruebas previas.
-- Revisar semanalmente health, logs, espacio, estado de servicios, cache ONNX, conexiones MySQL y crecimiento de respaldos.
-- Revisar mensual/trimestralmente la restauracion, usuarios, roles, firewall y TLS/caducidad del certificado.
-- Rotar secretos al cambiar personal/cuentas o ante sospecha; invalidar tokens existentes reiniciando la clave JWT y obligando a autenticar de nuevo.
-- Mantener backups cifrados fuera del servidor y una copia de configuracion/keystore recuperable con acceso restringido.
-- No actualizar paquetes OCR sin probar `pip check`, inicio, `/health` y una inferencia con imagenes de validacion; fijar versiones y revisar licencias/modelos.
-- No exponer `/actuator` mas alla de health/info ni habilitar Swagger en produccion.
-- Comprobar mensualmente una descarga de cada reporte. El Excel actual es HTML con extension `.xls`, no `.xlsx`; el PDF actual es de una pagina y puede cortar listas largas.
-- Realizar pruebas de concurrencia y retencion antes de fijar hardware, tamaño maximo de logs y politica de datos.
+Si el log muestra `Access denied for user ... (error 1045)`, MySQL está rechazando el usuario/contraseña JDBC de Spring. El usuario administrador de CAV que solicita `check-cav.ps1` no es el usuario de MySQL. Para producción, usa una cuenta exclusiva de la aplicación en vez de `root`:
 
-## Seguridad de red
+1. Crea la cuenta de aplicación en MySQL con una contraseña aleatoria fuerte. Copia `deploy\windows\cav-app-user.sql.example` a un archivo local `cav-app-user.sql` (excluido de Git) y reemplaza ambos marcadores por la misma clave local:
 
-En produccion usa HTTPS confiable en `8443`. Si se coloca IIS u otro proxy TLS en el futuro, configurar `server.forward-headers-strategy` y terminar TLS en un solo punto documentado. Sin TLS, no transmitir credenciales/JWT por una red no confiable. No abrir a internet MySQL 3306 ni OCR 5000; el 5173 de Vite es solo desarrollo.
+Los permisos requeridos en runtime son `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `cav.*`. No concedas `GRANT OPTION`, permisos globales ni DDL a la aplicación. Si las cuentas ya existen, actualiza sus credenciales con `ALTER USER` y conserva los mismos grants. No pegues contraseñas en el chat ni las guardes en comandos de historial.
+2. Pon `DB_USERNAME=cav_app` y la misma `DB_PASSWORD` en `C:\Servicios\CAV\.env.production`.
+3. Para una instalación nueva, `install-cav-services.ps1` copia las variables a `CavBackendService.xml`. Si el servicio ya existe, actualiza también sus valores `DB_USERNAME` y `DB_PASSWORD` en ese XML protegido; WinSW no vuelve a leer `.env.production` por sí solo. Conserva las ACL restringidas de ambos archivos.
+4. Inicia/reinicia `CavBackendService` y confirma que el puerto de `SERVER_PORT` (por defecto `8443`) escucha. Luego ejecuta `check-cav.ps1` de nuevo.
+
+El check muestra el estado del servicio y, por separado, si Spring abrió el puerto HTTPS. `Running` en WinSW no garantiza que la aplicación haya completado el arranque. Si no escucha, revisa `C:\Servicios\CAV\logs\cav.log` y corrige el primer error JDBC antes de probar login o dashboard.
+
+Logs:
+
+- Spring escribe el log actual en `C:\Servicios\CAV\logs\cav.log`. Logback comprime los archivos rotados con fecha e índice (por ejemplo, `cav.log.2026-12-03.0.gz`), limita cada archivo a 20 MB, conserva hasta 30 días y aplica un máximo total de 1 GB.
+- WinSW guarda stdout/stderr en subdirectorios bajo `C:\Servicios\CAV\logs` y los reinicia al arrancar cada servicio; estos archivos corresponden a la ejecución actual. El log de Spring se conserva entre reinicios mediante archivos rotados por fecha.
+- Los límites se ajustan mediante `LOG_MAX_FILE_SIZE`, `LOG_MAX_HISTORY` y `LOG_TOTAL_SIZE_CAP` en `.env.production`.
+
+Para quitar solo servicios y regla de firewall, sin borrar datos:
+
+```powershell
+.\remove-cav-services.ps1
+```
+
+Este comando conserva JAR, OCR, `.env.production`, keystore, base de datos y logs. No uses `cav.sql` para actualizar una base existente: contiene esquema y datos iniciales. Para actualizaciones, detén el backend, respalda MySQL, reemplaza el JAR, inicia y repite las validaciones. Versiona y ensaya cualquier cambio de esquema por separado.
+
+## Respaldo y restauración de MySQL
+
+Mantén un usuario de backup separado y usa contraseña interactiva:
+
+```powershell
+New-Item -ItemType Directory -Force C:\Servicios\CAV\backups | Out-Null
+mysqldump.exe -h 127.0.0.1 -u cav_backup -p --single-transaction `
+  --routines --triggers --events cav `
+  --result-file="C:\Servicios\CAV\backups\cav-$(Get-Date -Format yyyyMMdd-HHmmss).sql"
+```
+
+Prueba restauraciones periódicas en una base aislada. No restaures sobre producción sin confirmar destino y respaldo; detén Spring antes de una restauración.
+
+## Requisitos a confirmar en el servidor destino
+
+- Instalar e iniciar MySQL, crear/restaurar `cav` y asegurar que `cav_app` tenga acceso JDBC según los grants documentados.
+- Instalar Java 21 y Python 3.11+ x64 en el Windows Server destino.
+- Copiar el JAR, el código OCR y el keystore a `C:\Servicios\CAV`.
+- Emitir/instalar un certificado confiable con SAN para el nombre real del servidor. El certificado actual no cumple esa condición, aunque el archivo PKCS12 y contraseña son válidos.
+- Permitir HTTPS 8443 desde la LAN donde están las tablets. La regla creada no publica puertos MySQL/OCR.
+- Permitir salida HTTPS para instalar Python packages y obtener modelos FastALPR en el primer arranque, o preparar previamente el entorno/modelos en una instalación aislada.

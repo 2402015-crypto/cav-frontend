@@ -1,0 +1,6 @@
+-- Replace the placeholder locally. Do not commit the edited SQL or its password.
+CREATE USER 'cav_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_LOCALLY_GENERATED_PASSWORD';
+CREATE USER 'cav_app'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_LOCALLY_GENERATED_PASSWORD';
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON cav.* TO 'cav_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cav.* TO 'cav_app'@'127.0.0.1';

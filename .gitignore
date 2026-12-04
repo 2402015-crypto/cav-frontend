@@ -16,7 +16,9 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
 .certs/
+/deploy/windows/cav-app-user.sql
 
 # Editor directories and files
 .vscode/*
