@@ -176,8 +176,7 @@ Las versiones declaradas actualmente son `0.0.0` en el paquete privado del front
 
 ## Contacto técnico
 
-Los repositorios no definen un responsable ni un canal de contacto técnico.
-
+Desarrollador de software, Bryan Martinez Jimenez.
 ## Índice documental
 
 El índice de documentos, alcance y ubicación por repositorio está en [docs/README.md](docs/README.md). La guía del frontend está en [docs/frontend/README.md](docs/frontend/README.md); las guías de [backend](https://github.com/2402015-crypto/cav-backend/blob/main/README.md) y [OCR](https://github.com/2402015-crypto/cav-backend/blob/main/ocr-service/README.md) se mantienen en `cav-backend`.
