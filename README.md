@@ -9,7 +9,7 @@ CAV es una aplicación web para registrar y consultar accesos vehiculares. La in
 ```mermaid
 flowchart LR
     Tablet["Navegador de operación"] -->|HTTPS :8443| Backend["Spring Boot + Vue estático"]
-    Backend -->|JDBC :3306| MySQL[("MySQL local")]
+    Backend -->|JDBC :3307| MySQL[("MySQL local")]
     Backend -->|HTTP loopback :5000| OCR["FastAPI + FastALPR + ONNX Runtime"]
     Admin["Navegador administrativo"] -->|HTTPS :8443| Backend
 ```
@@ -108,7 +108,7 @@ El cierre de sesión elimina el token del almacenamiento del navegador. La expir
 
 - Windows Server x64 con privilegios administrativos para instalar servicios y configurar firewall.
 - Java 21.
-- MySQL local escuchando en `127.0.0.1:3306`.
+- MySQL local escuchando en `127.0.0.1:3307`.
 - Python 3.11 o posterior x64 y Python Launcher para instalar el OCR.
 - Certificado PKCS12 válido para HTTPS.
 - WinSW x64, descargado y verificado por el instalador.
@@ -123,7 +123,7 @@ La compilación integrada se ejecuta desde la raíz de `cav-frontend`:
 
 El script compila Vue, ejecuta `mvnw clean verify` y produce `cav-backend/backend-cav/target/cav.jar`, que contiene los archivos estáticos del frontend. En el servidor, el despliegue actual se organiza en `C:\Servicios\CAV`; sus scripts de instalación, inicio, validación, reinicio y detención están en `cav-frontend/deploy/windows`.
 
-Los servicios desplegados usan HTTPS en 8443, MySQL en loopback 3306 y OCR en loopback 5000. Solo HTTPS debe ser accesible desde la red de operación, sujeto a las reglas de firewall y al certificado instalado. Los pasos de configuración están en el README del backend.
+Los servicios desplegados usan HTTPS en 8443, MySQL en loopback 3307 y OCR en loopback 5000. Solo HTTPS debe ser accesible desde la red de operación, sujeto a las reglas de firewall y al certificado instalado. Los pasos de configuración están en el README del backend.
 
 ## Infraestructura
 
@@ -148,7 +148,7 @@ Los archivos de servicio y entorno los genera o utiliza el instalador de `deploy
 - Producción activa TLS en Spring Boot y valida el keystore PKCS12 al iniciar.
 - `JWT_SECRET`, credenciales MySQL y contraseña del keystore se suministran como configuración externa; no deben incluirse en Git ni en el frontend.
 - El usuario MySQL de aplicación es distinto de `root` y recibe permisos DML sobre `cav.*` según la plantilla SQL de despliegue.
-- MySQL y OCR se enlazan a loopback en la configuración de producción; no publicar los puertos 3306 ni 5000.
+- MySQL y OCR se enlazan a loopback en la configuración de producción; no publicar los puertos 3307 ni 5000.
 - La verificación de HTTPS de `check-cav.ps1` mantiene la validación normal del certificado.
 - El script de instalación limita las ACL de `.env.production` y de los XML de WinSW a SYSTEM y Administradores.
 - El certificado utilizado por los clientes debe ser confiable y contener el nombre DNS/IP de acceso en su SAN.

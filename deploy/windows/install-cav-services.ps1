@@ -159,8 +159,8 @@ foreach ($requiredKey in @(
 if ($settings.SPRING_PROFILES_ACTIVE -ne 'prod' -or $settings.SERVER_SSL_ENABLED -ne 'true') {
     throw 'La configuración de servicios debe usar SPRING_PROFILES_ACTIVE=prod y SERVER_SSL_ENABLED=true.'
 }
-if ($settings.DB_URL -ne 'jdbc:mysql://127.0.0.1:3306/cav') {
-    throw 'DB_URL debe apuntar a la base local jdbc:mysql://127.0.0.1:3306/cav.'
+if ($settings.DB_URL -ne 'jdbc:mysql://127.0.0.1:3307/cav') {
+    throw 'DB_URL debe apuntar a la base local jdbc:mysql://127.0.0.1:3307/cav.'
 }
 if ([string]::IsNullOrWhiteSpace($settings.DB_USERNAME) -or $settings.DB_USERNAME -eq 'root') {
     throw 'Configura DB_USERNAME con una cuenta MySQL exclusiva para CAV; no uses root.'
@@ -245,13 +245,13 @@ if ($mysqlService.Status -ne 'Running') {
 }
 $tcp = New-Object System.Net.Sockets.TcpClient
 try {
-    $connect = $tcp.BeginConnect('127.0.0.1', 3306, $null, $null)
+    $connect = $tcp.BeginConnect('127.0.0.1', 3307, $null, $null)
     if (-not $connect.AsyncWaitHandle.WaitOne(10000)) {
-        throw 'MySQL no está escuchando en 127.0.0.1:3306.'
+        throw 'MySQL no está escuchando en 127.0.0.1:3307.'
     }
     $tcp.EndConnect($connect)
 } catch {
-    throw "No se pudo conectar al puerto local de MySQL 3306: $($_.Exception.Message)"
+    throw "No se pudo conectar al puerto local de MySQL 3307: $($_.Exception.Message)"
 } finally {
     $tcp.Dispose()
 }

@@ -62,7 +62,7 @@ The repositories configure Vue at build time, Spring Boot through runtime profil
 | `server.ssl.key-store-type` | `PKCS12` | Prod | `SERVER_SSL_KEY_STORE_TYPE` |
 | `server.ssl.key-alias` | `cav` | Prod | `SERVER_SSL_KEY_ALIAS` |
 | `server.ssl.enabled-protocols` | `TLSv1.2,TLSv1.3` | Prod | `application-prod.properties` |
-| `spring.datasource.url` | Local MySQL JDBC URL | Base/dev; required in prod | `DB_URL`; H2 replaces it in test |
+| `spring.datasource.url` | Local MySQL JDBC URL on port `3307` | Base/dev; required in prod | `DB_URL`; H2 replaces it in test |
 | `spring.datasource.username` | `root` | Base/dev; required in prod | `DB_USERNAME`; test uses `sa` |
 | `spring.datasource.password` | Empty | Base/dev; required in prod | `DB_PASSWORD`; test is empty |
 | `spring.datasource.driver-class-name` | `com.mysql.cj.jdbc.Driver` | Base/dev/prod | `application.properties`; H2 driver in test |
@@ -139,7 +139,7 @@ No CPU, memory, container limits or JVM heap settings are declared in the deploy
 
 ## Startup Dependency Chain
 
-1. The installer locates the local MySQL Windows service, sets it to automatic, starts it if needed and checks TCP `127.0.0.1:3306`.
+1. The installer locates the local MySQL Windows service, sets it to automatic, starts it if needed and checks TCP `127.0.0.1:3307`.
 2. The schema and application database account must already exist; production Hibernate validates rather than creates the schema.
 3. The installer creates/updates the Python virtual environment and installs the pinned OCR dependencies. It registers and starts `CavOcrService` before `CavBackendService`.
 4. `CavBackendService` declares a WinSW dependency on the detected MySQL service. No WinSW dependency on OCR is configured; OCR is called during requests and does not gate Spring startup.

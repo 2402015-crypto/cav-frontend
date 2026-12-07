@@ -114,7 +114,7 @@ Los servicios de API están agrupados por dominio en `src/services/api/`. La con
 
 | Síntoma | Verificación |
 |---|---|
-| Error de red al consultar `/api` | Confirmar que el backend está activo en `8080` y que `VITE_DEV_API_TARGET` apunta al destino correcto. |
+| Error de red al consultar `/api` | Confirmar que el backend está activo en `8080`, MySQL escucha en `3307` y `VITE_DEV_API_TARGET` apunta al destino correcto. |
 | Vite no inicia HTTPS | Verificar que `CAV_DEV_HTTPS` no esté forzando HTTPS sin ambos archivos bajo `.certs/`. |
 | Cámara no disponible desde una tableta | Usar HTTPS con certificado confiable para el host; HTTP remoto no cumple el contexto seguro requerido por el navegador. |
 | La sesión vuelve al login | Revisar respuesta 401, expiración del JWT y estado de la cuenta en el backend. |
