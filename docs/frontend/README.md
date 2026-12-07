@@ -117,6 +117,7 @@ Los servicios de API están agrupados por dominio en `src/services/api/`. La con
 | Error de red al consultar `/api` | Confirmar que el backend está activo en `8080`, MySQL escucha en `3307` y `VITE_DEV_API_TARGET` apunta al destino correcto. |
 | Vite no inicia HTTPS | Verificar que `CAV_DEV_HTTPS` no esté forzando HTTPS sin ambos archivos bajo `.certs/`. |
 | Cámara no disponible desde una tableta | Usar HTTPS con certificado confiable para el host; HTTP remoto no cumple el contexto seguro requerido por el navegador. |
+| El gesto de arrastrar hacia abajo no actualiza la pantalla | Llegar al inicio del área desplazable y usar el navegador en un contexto que admita pull-to-refresh; algunas aplicaciones instaladas como PWA no muestran la interfaz nativa del navegador. |
 | La sesión vuelve al login | Revisar respuesta 401, expiración del JWT y estado de la cuenta en el backend. |
 | OCR supera el timeout del cliente | El cliente limita OCR a un mínimo de 35 s; revisar disponibilidad y tiempos del servicio OCR y del backend. |
 

@@ -6,7 +6,7 @@
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  overscroll-behavior: none;
+  overscroll-behavior-y: auto;
   background: #24211f;
   color: #adabaa;
 }
@@ -174,7 +174,7 @@
   margin-left: 230px;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
   background: #24211f;
   scrollbar-width: none;
 }

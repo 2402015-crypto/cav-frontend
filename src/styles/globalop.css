@@ -4,6 +4,7 @@
 
 .operative-shell {
   min-height: 100vh;
+  overscroll-behavior-y: auto;
   background: #fdfefc;
   color: #717773;
 }
@@ -2809,7 +2810,7 @@
     flex: 1 1 auto;
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: auto;
     padding-top: 50px;
     padding-bottom: 49px;
     scroll-padding-block: 12px;

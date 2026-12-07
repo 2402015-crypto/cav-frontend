@@ -23,6 +23,11 @@ body,
   background: #24211f;
 }
 
+html,
+body {
+  overscroll-behavior-y: auto;
+}
+
 body {
   min-height: 100vh;
 }
@@ -198,6 +203,16 @@ input {
 
 .password-field input {
   padding-right: 48px;
+}
+
+.password-field input[type='password']::-ms-reveal,
+.password-field input[type='password']::-ms-clear {
+  display: none;
+}
+
+.password-field input[type='password']::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .password-toggle {

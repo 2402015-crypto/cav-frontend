@@ -180,4 +180,4 @@ Los repositorios no definen un responsable ni un canal de contacto técnico.
 
 ## Índice documental
 
-El índice de documentos, alcance y ubicación por repositorio está en [docs/README.md](docs/README.md). La guía del frontend está en [docs/frontend/README.md](docs/frontend/README.md); las guías de [backend](https://github.com/2402015-crypto/cav-backend/blob/main/README.md) y [OCR](https://github.com/2402015-crypto/cav-backend/blob/main/ocr-service/README.md) se mantienen en `cav-backend`.
+El índice de documentos, alcance y ubicación por repositorio está en [docs/README.md](docs/README.md). El proceso de [build y despliegue en Windows Server](docs/server-deployment.md) detalla cómo trasladar cambios desde desarrollo al servidor. La guía del [frontend](docs/frontend/README.md) y las guías de [backend](https://github.com/2402015-crypto/cav-backend/blob/main/README.md) y [OCR](https://github.com/2402015-crypto/cav-backend/blob/main/ocr-service/README.md) complementan ese procedimiento.
