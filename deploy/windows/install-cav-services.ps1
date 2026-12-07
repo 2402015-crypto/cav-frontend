@@ -297,7 +297,7 @@ if (-not (Test-Path -LiteralPath $winSwPath)) {
 
 $existing = @(Get-Service -Name $ServiceIds -ErrorAction SilentlyContinue)
 if ($existing.Count -gt 0) {
-    throw "Ya existen servicios CAV: $($existing.Name -join ', '). Ejecuta remove-cav-services.ps1 antes de reinstalarlos."
+    throw "Ya existen servicios CAV: $($existing.Name -join ', '). Ejecuta .\remove-cav-services.ps1 en una consola elevada; el script también elimina registros huérfanos si faltan los ejecutables WinSW."
 }
 
 New-Item -ItemType Directory -Force -Path (Join-Path $CavHome 'logs\CavOcrService'), (Join-Path $CavHome 'logs\CavBackendService') | Out-Null
