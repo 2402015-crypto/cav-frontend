@@ -83,6 +83,51 @@ input {
   animation: pull-refresh-spin 800ms linear infinite;
 }
 
+.pwa-notices {
+  position: fixed;
+  z-index: 999;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pwa-notice {
+  display: flex;
+  width: min(100%, 560px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(216, 222, 217, 0.2);
+  border-radius: 12px;
+  background: #24211f;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  color: #eef2ef;
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+
+.pwa-notice--offline {
+  border-color: #b35b4c;
+}
+
+.pwa-notice button {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #7cb09d;
+  color: #181513;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 @keyframes pull-refresh-spin {
   to {
     transform: rotate(360deg);

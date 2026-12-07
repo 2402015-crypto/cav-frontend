@@ -23,14 +23,74 @@ export default defineConfig(({ mode }) => {
       vueDevTools(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
+        includeManifestIcons: false,
         manifest: {
           name: 'Control de Acceso Vehicular',
           short_name: 'CAV',
-          description: 'Sistema de control de acceso vehicular',
+          description: 'Aplicación de control de acceso vehicular para operación y administración.',
           theme_color: '#ffffff',
           background_color: '#f4f7f9',
           display: 'standalone',
           start_url: '/',
+          scope: '/',
+          lang: 'es-MX',
+          orientation: 'portrait',
+          icons: [
+            {
+              src: '/assets/pwa/cav-icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/assets/pwa/cav-icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: '/assets/pwa/cav-icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+          shortcuts: [
+            {
+              name: 'Panel operativo',
+              short_name: 'Panel',
+              description: 'Abrir el panel del área operativa.',
+              url: '/operativo/panel',
+              icons: [
+                {
+                  src: '/assets/pwa/cav-icon-192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+            {
+              name: 'Registrar entrada',
+              short_name: 'Entrada',
+              description: 'Iniciar el registro de una entrada vehicular.',
+              url: '/operativo/entrada?method=automatic',
+              icons: [
+                {
+                  src: '/assets/pwa/cav-icon-192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+              ],
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{html,js,css,png,svg,ico,jpg,jpeg,webp,avif,woff,woff2,ttf,otf}'],
+          navigateFallback: null,
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
         },
       }),
     ],

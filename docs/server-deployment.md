@@ -176,7 +176,7 @@ Copy-Item '<ruta-de-transferencia>\ocr-service\requirements_python.txt' .\ocr-se
 
 Si la instalación de dependencias falla, no continúes con el arranque del servicio OCR; conserva los archivos y el entorno anteriores o restaura las versiones guardadas antes de iniciar.
 
-El frontend usa `vite-plugin-pwa` con `registerType: 'autoUpdate'`. Después del despliegue, abre la aplicación con HTTPS y permite que el service worker descargue la nueva versión. Si una sesión instalada sigue mostrando recursos anteriores, cierra y vuelve a abrir la PWA y confirma que la actualización automática terminó antes de borrar datos locales.
+El frontend usa `vite-plugin-pwa` con `registerType: 'autoUpdate'`; Workbox descarga los recursos estáticos y excluye las respuestas de `/api`. Al detectar que el nuevo service worker está activo, la interfaz muestra un aviso y deja la recarga en manos del usuario para evitar interrumpir una operación. La PWA no implementa fallback de navegación, registros offline ni sincronización. Después de desplegar el JAR, confirma el aviso o recarga la aplicación cuando sea seguro; no es necesario borrar los datos del sitio para actualizar el bundle.
 
 ## Scripts de operación
 

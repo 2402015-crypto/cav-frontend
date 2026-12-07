@@ -24,7 +24,7 @@ flowchart LR
 - Vue `^3.5.42`, Vue Router `^5.3.1` y Pinia `^4.0.3`.
 - Vite `^8.2.2` y `@vitejs/plugin-vue` `^6.0.8`.
 - Axios `^1.12.2`, Bootstrap `^5.3.8`.
-- PWA mediante `vite-plugin-pwa` `^1.3.0`, con registro `autoUpdate`.
+- PWA mediante `vite-plugin-pwa` `^1.3.0` y Workbox; usa iconos generados por plataforma, caché de recursos estáticos y actualización confirmada por el usuario.
 - Node.js según el rango `^22.18.0 || >=24.12.0` declarado en `package.json`.
 
 ## Estructura del proyecto
@@ -95,6 +95,12 @@ Vite sirve en el puerto `5173` y enruta `/api` al destino de `VITE_DEV_API_TARGE
 
 En producción no se ejecuta Vite como servicio: `build-cav.ps1` incluye `dist/` en el JAR ejecutable. El servidor de producción no requiere Node.js ni Maven. La configuración de compilación publicada se encuentra en este repositorio; la configuración de ejecución pertenece al backend.
 
+## Aplicación PWA
+
+El manifest y el service worker se generan con `vite-plugin-pwa` durante el build. Los iconos de despliegue están en `public/assets/pwa/`; sus fuentes por plataforma se conservan en `src/images/android`, `src/images/ios` y `src/images/windows`. Workbox precachea recursos estáticos, no almacena respuestas `/api` y no ofrece fallback de navegación offline.
+
+El registro del service worker está en el arranque de Vue. Las actualizaciones se descargan automáticamente y la interfaz anuncia cuando el nuevo worker está listo; la recarga queda a cargo del usuario. La interfaz muestra el estado de conexión, pero no admite operaciones, almacenamiento ni sincronización offline. La guía operativa está en [README-PWA.md](../../README-PWA.md).
+
 ## Integración con backend
 
 El cliente Axios usa `VITE_API_URL` o `/api`, establece `Accept: application/json` y adjunta `Authorization: Bearer <token>` desde el almacenamiento del navegador. La configuración de Vite dirige `/api` al backend local de desarrollo. En producción, los archivos Vue y la API comparten origen.
@@ -118,6 +124,9 @@ Los servicios de API están agrupados por dominio en `src/services/api/`. La con
 | Vite no inicia HTTPS | Verificar que `CAV_DEV_HTTPS` no esté forzando HTTPS sin ambos archivos bajo `.certs/`. |
 | Cámara no disponible desde una tableta | Usar HTTPS con certificado confiable para el host; HTTP remoto no cumple el contexto seguro requerido por el navegador. |
 | El gesto de arrastrar hacia abajo no actualiza la pantalla | En el área desplazable de la aplicación, iniciar el gesto desde el inicio del contenido y arrastrar hasta que aparezca «Suelta para actualizar». La aplicación recarga la vista actual al soltar. |
+| No aparece la opción de instalar la PWA | Confirmar HTTPS confiable, manifest servido con sus iconos y service worker activo en el origen publicado; borrar datos del sitio únicamente después de verificar la versión desplegada. |
+| La PWA muestra una actualización disponible | Finalizar las operaciones actuales y pulsar «Recargar»; si se pospone, la nueva versión se aplicará cuando se vuelva a cargar la aplicación. |
+| La aplicación pierde conexión | El aviso de desconexión indica que las operaciones que necesitan el backend no están disponibles; no existe cola ni sincronización al reconectar. |
 | La sesión vuelve al login | Revisar respuesta 401, expiración del JWT y estado de la cuenta en el backend. |
 | OCR supera el timeout del cliente | El cliente limita OCR a un mínimo de 35 s; revisar disponibilidad y tiempos del servicio OCR y del backend. |
 

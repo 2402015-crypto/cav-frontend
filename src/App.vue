@@ -1,12 +1,33 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { registerSW } from 'virtual:pwa-register'
 
 const route = useRoute()
 const pullToRefreshThreshold = 72
 const pullDistance = ref(0)
 const refreshing = ref(false)
+const isOnline = ref(navigator.onLine)
+const updateAvailable = ref(false)
 let pullStart = null
+
+registerSW({
+  immediate: true,
+  onNeedReload() {
+    updateAvailable.value = true
+  },
+  onRegisterError(error) {
+    console.error('No se pudo registrar el service worker de CAV.', error)
+  },
+})
+
+function syncNetworkStatus() {
+  isOnline.value = navigator.onLine
+}
+
+function applyPwaUpdate() {
+  window.location.reload()
+}
 
 function resetInterfaceScroll() {
   window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
@@ -97,6 +118,8 @@ function cancelPullToRefresh() {
 
 onMounted(() => {
   nextTick(resetInterfaceScroll)
+  window.addEventListener('online', syncNetworkStatus)
+  window.addEventListener('offline', syncNetworkStatus)
   document.addEventListener('touchstart', startPullToRefresh, { passive: true })
   document.addEventListener('touchmove', movePullToRefresh, { passive: false })
   document.addEventListener('touchend', finishPullToRefresh, { passive: true })
@@ -104,6 +127,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('online', syncNetworkStatus)
+  window.removeEventListener('offline', syncNetworkStatus)
   document.removeEventListener('touchstart', startPullToRefresh)
   document.removeEventListener('touchmove', movePullToRefresh)
   document.removeEventListener('touchend', finishPullToRefresh)
@@ -128,6 +153,15 @@ watch(() => route.fullPath, () => {
   >
     <span class="pull-refresh-indicator__spinner" aria-hidden="true"></span>
     {{ refreshing ? 'Actualizando…' : pullDistance >= pullToRefreshThreshold ? 'Suelta para actualizar' : 'Desliza para actualizar' }}
+  </div>
+  <div v-if="!isOnline || updateAvailable" class="pwa-notices" aria-live="polite">
+    <p v-if="!isOnline" class="pwa-notice pwa-notice--offline" role="status">
+      Sin conexión. Las operaciones que requieren el servidor no están disponibles; no hay almacenamiento ni sincronización offline.
+    </p>
+    <div v-if="updateAvailable" class="pwa-notice pwa-notice--update" role="status">
+      <span>Hay una actualización lista. Recarga cuando sea seguro continuar.</span>
+      <button type="button" @click="applyPwaUpdate">Recargar</button>
+    </div>
   </div>
   <RouterView />
 </template>
