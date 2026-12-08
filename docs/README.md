@@ -8,6 +8,7 @@
 | [CAV Frontend](frontend/README.md) | Desarrollo, compilación, configuración e integración de Vue. | `cav-frontend` |
 | [PWA CAV](../README-PWA.md) | Manifest, iconos, service worker, caché, instalación y actualizaciones. | `cav-frontend` |
 | [Diagnóstico PWA previo](pwa-audit.md) | Hallazgos documentados antes de integrar los recursos generados. | `cav-frontend` |
+| [Diagnóstico PWA en producción](pwa-production-diagnostic.md) | Inspección del manifest, recursos, service worker y certificado TLS activo de `cav.hotel.local`. | `cav-frontend` |
 | [Cambios y despliegue en Windows Server](server-deployment.md) | Build en desarrollo, transferencia de artefactos, preparación inicial del servidor y actualización de servicios. | `cav-frontend` |
 | [CAV Backend](https://github.com/2402015-crypto/cav-backend/blob/main/README.md) | Configuración, autenticación, MySQL, TLS, compilación y servicios Windows. | `cav-backend`, archivo `README.md` |
 | [CAV OCR Service](https://github.com/2402015-crypto/cav-backend/blob/main/ocr-service/README.md) | FastAPI, FastALPR, ONNX Runtime, ejecución y diagnóstico. | `cav-backend`, archivo `ocr-service/README.md` |

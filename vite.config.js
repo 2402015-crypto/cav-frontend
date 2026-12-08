@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           lang: 'es-MX',
           orientation: 'portrait',
+          categories: ['business', 'productivity'],
           icons: [
             {
               src: '/assets/pwa/cav-icon-192.png',
@@ -54,6 +55,22 @@ export default defineConfig(({ mode }) => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
+            },
+          ],
+          screenshots: [
+            {
+              src: '/assets/pwa/screenshots/cav-dashboard-wide.png',
+              sizes: '1440x810',
+              type: 'image/png',
+              form_factor: 'wide',
+              label: 'Dashboard administrativo de CAV',
+            },
+            {
+              src: '/assets/pwa/screenshots/cav-login-mobile.png',
+              sizes: '390x844',
+              type: 'image/png',
+              form_factor: 'narrow',
+              label: 'Inicio de sesión de CAV',
             },
           ],
           shortcuts: [
