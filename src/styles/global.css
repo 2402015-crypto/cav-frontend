@@ -128,6 +128,28 @@ input {
   font-weight: 700;
 }
 
+.pwa-entry-motion > * {
+  animation: pwa-mobile-entry 480ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes pwa-mobile-entry {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-entry-motion > * {
+    animation: none;
+  }
+}
+
 @keyframes pull-refresh-spin {
   to {
     transform: rotate(360deg);

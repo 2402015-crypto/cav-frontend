@@ -9,7 +9,10 @@ const pullDistance = ref(0)
 const refreshing = ref(false)
 const isOnline = ref(navigator.onLine)
 const updateAvailable = ref(false)
+const entryMotionActive = ref(false)
 let pullStart = null
+let entryAnimationFrame = 0
+let entryAnimationTimeout = 0
 
 const reloadServiceWorker = registerSW({
   immediate: true,
@@ -27,6 +30,31 @@ function syncNetworkStatus() {
 
 function applyPwaUpdate() {
   reloadServiceWorker(true)
+}
+
+function playMobileEntryAnimation() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    || navigator.standalone === true
+  const isMobile = window.matchMedia('(max-width: 768px)').matches
+  if (!isStandalone || !isMobile) return
+
+  window.clearTimeout(entryAnimationTimeout)
+  window.cancelAnimationFrame(entryAnimationFrame)
+  entryMotionActive.value = false
+  entryAnimationFrame = window.requestAnimationFrame(() => {
+    entryAnimationFrame = window.requestAnimationFrame(() => {
+      entryAnimationFrame = 0
+      entryMotionActive.value = true
+      entryAnimationTimeout = window.setTimeout(() => {
+        entryMotionActive.value = false
+        entryAnimationTimeout = 0
+      }, 520)
+    })
+  })
+}
+
+function handleAppVisibilityChange() {
+  if (document.visibilityState === 'visible') playMobileEntryAnimation()
 }
 
 function resetInterfaceScroll() {
@@ -118,8 +146,11 @@ function cancelPullToRefresh() {
 
 onMounted(() => {
   nextTick(resetInterfaceScroll)
+  nextTick(playMobileEntryAnimation)
   window.addEventListener('online', syncNetworkStatus)
   window.addEventListener('offline', syncNetworkStatus)
+  window.addEventListener('pageshow', playMobileEntryAnimation)
+  document.addEventListener('visibilitychange', handleAppVisibilityChange)
   document.addEventListener('touchstart', startPullToRefresh, { passive: true })
   document.addEventListener('touchmove', movePullToRefresh, { passive: false })
   document.addEventListener('touchend', finishPullToRefresh, { passive: true })
@@ -129,10 +160,14 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('online', syncNetworkStatus)
   window.removeEventListener('offline', syncNetworkStatus)
+  window.removeEventListener('pageshow', playMobileEntryAnimation)
+  document.removeEventListener('visibilitychange', handleAppVisibilityChange)
   document.removeEventListener('touchstart', startPullToRefresh)
   document.removeEventListener('touchmove', movePullToRefresh)
   document.removeEventListener('touchend', finishPullToRefresh)
   document.removeEventListener('touchcancel', cancelPullToRefresh)
+  window.cancelAnimationFrame(entryAnimationFrame)
+  window.clearTimeout(entryAnimationTimeout)
 })
 
 watch(() => route.fullPath, () => {
@@ -163,6 +198,8 @@ watch(() => route.fullPath, () => {
       <button type="button" @click="applyPwaUpdate">Actualizar ahora</button>
     </div>
   </div>
-  <RouterView />
+  <div class="pwa-entry-surface" :class="{ 'pwa-entry-motion': entryMotionActive }">
+    <RouterView />
+  </div>
 </template>
 
