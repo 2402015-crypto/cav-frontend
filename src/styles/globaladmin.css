@@ -2853,3 +2853,118 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 900px) {
+  .admin-history-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-history-filter-grid--today {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-active-vehicles-visitor,
+  .admin-company-visits-visitor {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .admin-audit-filters {
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, .8fr));
+  }
+
+  .admin-audit-page .admin-history-download {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-history-filter-grid,
+  .admin-history-filter-grid--today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .admin-main,
+  .admin-history-page,
+  .users-page,
+  .admin-audit-page {
+    min-width: 0;
+  }
+
+  .admin-history-table-wrap,
+  .admin-audit-table-panel,
+  .admin-vehicle-access-panel,
+  .users-table-wrap {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    scrollbar-color: #514d49 #332e2b;
+    scrollbar-width: thin;
+  }
+
+  .admin-vehicle-access-panel {
+    overflow-x: auto;
+  }
+
+  .admin-vehicle-access-panel table {
+    min-width: 650px;
+  }
+
+  .admin-history-table {
+    min-width: 760px;
+  }
+
+  .admin-audit-table {
+    min-width: 650px;
+  }
+
+  .users-table {
+    min-width: 620px;
+  }
+
+  .admin-history-table th,
+  .admin-history-table td,
+  .admin-audit-table th,
+  .admin-audit-table td,
+  .admin-vehicle-access-panel th,
+  .admin-vehicle-access-panel td,
+  .users-table th,
+  .users-table td {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-audit-page .admin-history-download {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-history-table {
+    min-width: 640px;
+  }
+
+  .admin-audit-table {
+    min-width: 560px;
+  }
+
+  .users-table {
+    min-width: 560px;
+  }
+}
+
+.admin-history-table-wrap::-webkit-scrollbar,
+.admin-audit-table-panel::-webkit-scrollbar,
+.admin-vehicle-access-panel::-webkit-scrollbar,
+.users-table-wrap::-webkit-scrollbar {
+  height: 6px;
+}
+
+.admin-history-table-wrap::-webkit-scrollbar-thumb,
+.admin-audit-table-panel::-webkit-scrollbar-thumb,
+.admin-vehicle-access-panel::-webkit-scrollbar-thumb,
+.users-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #514d49;
+}

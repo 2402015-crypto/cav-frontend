@@ -11,7 +11,7 @@ const isOnline = ref(navigator.onLine)
 const updateAvailable = ref(false)
 let pullStart = null
 
-registerSW({
+const reloadServiceWorker = registerSW({
   immediate: true,
   onNeedReload() {
     updateAvailable.value = true
@@ -26,7 +26,7 @@ function syncNetworkStatus() {
 }
 
 function applyPwaUpdate() {
-  window.location.reload()
+  reloadServiceWorker(true)
 }
 
 function resetInterfaceScroll() {
@@ -159,8 +159,8 @@ watch(() => route.fullPath, () => {
       Sin conexión. Las operaciones que requieren el servidor no están disponibles; no hay almacenamiento ni sincronización offline.
     </p>
     <div v-if="updateAvailable" class="pwa-notice pwa-notice--update" role="status">
-      <span>Hay una actualización lista. Recarga cuando sea seguro continuar.</span>
-      <button type="button" @click="applyPwaUpdate">Recargar</button>
+      <span>Hay una actualización disponible. Actualiza para cargar la nueva versión.</span>
+      <button type="button" @click="applyPwaUpdate">Actualizar ahora</button>
     </div>
   </div>
   <RouterView />

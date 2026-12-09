@@ -31,12 +31,13 @@ La fuente única del manifest es la propiedad `manifest` en `vite.config.js`. Su
 
 | Campo | Valor |
 |---|---|
+| `id` | `/` |
 | `start_url` | `/` |
 | `scope` | `/` |
 | `display` | `standalone` |
 | `orientation` | `portrait` |
-| `theme_color` | `#ffffff` |
-| `background_color` | `#f4f7f9` |
+| `theme_color` | `#24211f` |
+| `background_color` | `#24211f` |
 
 El archivo de `dist/manifest.webmanifest` es generado y no debe editarse manualmente. El HTML declara también el idioma `es-MX`, el título de la aplicación, el icono Apple y los metadatos de mosaico Windows.
 
@@ -47,7 +48,7 @@ El manifest referencia capturas de la interfaz real para la ficha de instalació
 | Captura | Dimensiones | Form factor | Contenido |
 |---|---:|---|---|
 | `public/assets/pwa/screenshots/cav-dashboard-wide.png` | 1440 × 810 | `wide` | Dashboard administrativo. |
-| `public/assets/pwa/screenshots/cav-login-mobile.png` | 390 × 844 | `narrow` | Inicio de sesión en viewport móvil. |
+| `public/assets/pwa/screenshots/cav-login-mobile.png` | 390 × 844 | — | Inicio de sesión en viewport móvil. |
 
 Las imágenes se capturaron desde la aplicación compilada. El dashboard usa datos sintéticos y una identidad de prueba; no contiene credenciales ni datos operativos reales. `categories` declara `business` y `productivity`. Las capturas habilitan la presentación enriquecida cuando el navegador la soporta; su ausencia no sustituye los requisitos de instalación ni explica por sí sola el estado del certificado TLS.
 
@@ -113,7 +114,6 @@ En Safari, abrir la URL HTTPS, seleccionar **Compartir > Añadir a pantalla de i
 
 El build valida que el manifest, los iconos y el service worker se generen y puedan servirse en el entorno local. La validación de build no certifica que el diálogo de instalación aparezca en todos los navegadores.
 
-No se ejecutaron instalaciones físicas en Chrome Android, Samsung Internet, tablets Android, Edge o Windows 11. La confirmación final requiere probar la URL productiva con HTTPS confiable en cada plataforma objetivo. iOS/iPadOS utiliza el flujo de Safari indicado arriba.
 
 ## Seguridad y autenticación
 
@@ -147,6 +147,3 @@ Si la instalación no aparece, comprobar en las herramientas de desarrollo del n
 4. La aplicación se sirve desde un origen HTTPS con certificado confiable, vigente y con SAN que incluya el host utilizado.
 5. El servidor entrega la versión nueva del JAR y no conserva una publicación anterior.
 
-La revisión de producción del 8 de diciembre de 2026 detectó que `cav.hotel.local:8443` presenta un certificado autofirmado distinto de `Chable Root CA` y sin SAN. El diagnóstico completo y el estado de cadena están en [docs/pwa-production-diagnostic.md](docs/pwa-production-diagnostic.md). Mientras el servicio no presente una cadena confiable para el nombre DNS, el navegador puede marcar el origen como no seguro y bloquear la instalación o el service worker, aunque los recursos respondan correctamente.
-
-El informe del estado previo a esta integración se conserva en [docs/pwa-audit.md](docs/pwa-audit.md).
