@@ -70,8 +70,8 @@ Los iconos actuales presentan un símbolo circular monocromo. La aceptación vis
 
 ## Service worker y actualización
 
-- `vite-plugin-pwa` utiliza `registerType: 'autoUpdate'`; Workbox descarga e instala el nuevo worker automáticamente.
-- Al activarse una actualización, `onNeedReload` muestra un aviso en la interfaz. El usuario pulsa **Recargar** cuando sea seguro interrumpir la sesión actual.
+- `vite-plugin-pwa` utiliza `registerType: 'autoUpdate'`; Workbox descarga y activa el nuevo worker automáticamente.
+- Al activarse una actualización, la aplicación muestra durante dos segundos el aviso **Se actualizó a una nueva versión del sistema** y después recarga para usar los archivos nuevos. Si la aplicación está en segundo plano, espera a que vuelva a estar visible para mostrar el aviso y recargar. Mientras permanece abierta, comprueba si hay una versión nueva cada minuto y al volver a primer plano.
 - Workbox precachea el HTML de entrada, JavaScript, CSS, imágenes, iconos, fuentes y manifest publicados por el build.
 - `navigateFallback` está deshabilitado. Las rutas de aplicación no se sirven desde el shell precacheado cuando el navegador está desconectado.
 - No existe `runtimeCaching`, estrategia de caché para API, background sync ni cola de solicitudes.

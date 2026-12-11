@@ -2968,3 +2968,284 @@
   border-radius: 999px;
   background: #514d49;
 }
+
+@media (display-mode: standalone) and (min-width: 651px) and (max-width: 1300px) {
+  .admin-history-download:not(.admin-history-download--compact) {
+    display: grid;
+    grid-template-columns: minmax(135px, .75fr) minmax(0, 1.25fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__copy {
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
+    gap: 8px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-date-fields {
+    min-width: 0;
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-date-input {
+    height: 36px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__actions {
+    min-width: 0;
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    justify-self: end;
+    gap: 4px;
+    padding-top: 0;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__actions button {
+    min-width: 56px;
+    flex: 0 1 auto;
+    padding-right: 7px;
+    padding-left: 7px;
+    font-size: 10px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__actions button.admin-history-download__clear {
+    min-width: 0;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 651px) and (max-width: 950px) {
+  .admin-history-download:not(.admin-history-download--compact) {
+    grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr);
+    gap: 8px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__copy {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-date-fields {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-history-download:not(.admin-history-download--compact) .admin-history-download__actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 651px) and (max-width: 1300px) {
+  .admin-history-filters--today {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 6px;
+    height: auto;
+    overflow: visible;
+  }
+
+  .admin-history-filters--today > .admin-history-panel__title {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  .admin-history-filter-grid--today {
+    grid-template-columns: minmax(120px, 1fr) minmax(120px, .8fr) minmax(190px, 1.15fr);
+    grid-column: 1;
+    grid-row: 2;
+    align-items: center;
+    max-width: none;
+  }
+
+  .admin-history-filters--today > .admin-history-filter-footer {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    margin: 0;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download--compact {
+    display: grid;
+    grid-column: 3;
+    grid-row: 1;
+    align-content: center;
+    gap: 5px;
+    height: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download__compact-copy {
+    max-width: none;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    transform: none;
+    margin: 0 auto;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download--compact .admin-history-download__actions {
+    width: 100%;
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin: 0;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download--compact .admin-history-download__actions button {
+    min-width: 0;
+    max-width: 82px;
+    flex: 1 1 82px;
+  }
+
+  .admin-history-table:not(.admin-audit-table) {
+    min-width: 1180px;
+    table-layout: fixed;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(5),
+  .admin-history-table:not(.admin-audit-table) th:nth-child(6) {
+    width: 17%;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(1) {
+    width: 12%;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(2) {
+    width: 15%;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(3) {
+    width: 17%;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(4) {
+    width: 14%;
+  }
+
+  .admin-history-table:not(.admin-audit-table) th:nth-child(7) {
+    width: 8%;
+  }
+
+  .admin-vehicle-access-panel table {
+    min-width: 900px;
+    table-layout: fixed;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 651px) and (max-width: 850px) {
+  .admin-history-filters--today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-sidebar {
+    width: 190px;
+  }
+
+  .admin-sidebar__brand {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .admin-sidebar__brand img {
+    width: 155px;
+  }
+
+  .admin-sidebar__footer {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .admin-main {
+    margin-left: 190px;
+  }
+
+  .admin-history-filter-grid--today {
+    grid-template-columns: minmax(100px, 1fr) minmax(105px, .8fr) minmax(180px, 1.15fr);
+    grid-column: 1;
+    grid-row: 2;
+    column-gap: 6px;
+  }
+
+  .admin-history-filters--today > .admin-history-filter-footer {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download--compact {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 651px) and (max-width: 680px) {
+  .admin-history-filter-grid--today {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+  }
+
+  .admin-history-filter-grid--today .admin-history-download--compact {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 651px) {
+  .admin-history-table-wrap,
+  .admin-audit-table-panel,
+  .users-table-wrap,
+  .admin-vehicle-access-panel {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-color: #514d49 #332e2b;
+    scrollbar-width: thin;
+  }
+
+  .admin-history-table th,
+  .admin-history-table td,
+  .users-table th,
+  .users-table td {
+    white-space: nowrap;
+  }
+
+  .admin-history-table,
+  .users-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .users-table {
+    min-width: 800px;
+  }
+
+  .admin-vehicle-access-panel table {
+    width: 100%;
+    table-layout: auto;
+  }
+}

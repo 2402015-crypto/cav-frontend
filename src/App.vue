@@ -8,28 +8,66 @@ const pullToRefreshThreshold = 72
 const pullDistance = ref(0)
 const refreshing = ref(false)
 const isOnline = ref(navigator.onLine)
-const updateAvailable = ref(false)
 const entryMotionActive = ref(false)
+const updateNoticeVisible = ref(false)
 let pullStart = null
 let entryAnimationFrame = 0
 let entryAnimationTimeout = 0
+let updateNoticeTimeout = 0
+let serviceWorkerRegistration = null
+let serviceWorkerUpdateInterval = 0
+const updateNoticeStorageKey = 'cav-pwa-updated-notice'
 
-const reloadServiceWorker = registerSW({
+registerSW({
   immediate: true,
   onNeedReload() {
-    updateAvailable.value = true
+    handleServiceWorkerUpdate()
+  },
+  onRegisteredSW(_swUrl, registration) {
+    serviceWorkerRegistration = registration || null
+    if (serviceWorkerRegistration && !serviceWorkerUpdateInterval) {
+      serviceWorkerUpdateInterval = window.setInterval(checkForServiceWorkerUpdate, 60_000)
+    }
   },
   onRegisterError(error) {
     console.error('No se pudo registrar el service worker de CAV.', error)
   },
 })
 
-function syncNetworkStatus() {
-  isOnline.value = navigator.onLine
+function checkForServiceWorkerUpdate() {
+  if (!serviceWorkerRegistration || !navigator.onLine || document.visibilityState !== 'visible') return
+
+  serviceWorkerRegistration.update().catch((error) => {
+    console.error('No se pudo comprobar si hay una actualización de CAV.', error)
+  })
 }
 
-function applyPwaUpdate() {
-  reloadServiceWorker(true)
+function showUpdateNoticeAndReload() {
+  if (document.visibilityState !== 'visible') return
+
+  updateNoticeVisible.value = true
+  if (updateNoticeTimeout) return
+
+  updateNoticeTimeout = window.setTimeout(() => {
+    updateNoticeTimeout = 0
+    sessionStorage.removeItem(updateNoticeStorageKey)
+    window.location.reload()
+  }, 2_000)
+}
+
+function handleServiceWorkerUpdate() {
+  sessionStorage.setItem(updateNoticeStorageKey, 'true')
+  showUpdateNoticeAndReload()
+}
+
+function resumePendingServiceWorkerUpdate() {
+  if (sessionStorage.getItem(updateNoticeStorageKey) === 'true') {
+    showUpdateNoticeAndReload()
+  }
+}
+
+function syncNetworkStatus() {
+  isOnline.value = navigator.onLine
 }
 
 function playMobileEntryAnimation() {
@@ -54,7 +92,20 @@ function playMobileEntryAnimation() {
 }
 
 function handleAppVisibilityChange() {
-  if (document.visibilityState === 'visible') playMobileEntryAnimation()
+  if (document.visibilityState === 'visible') {
+    playMobileEntryAnimation()
+    resumePendingServiceWorkerUpdate()
+    checkForServiceWorkerUpdate()
+  } else if (updateNoticeTimeout) {
+    window.clearTimeout(updateNoticeTimeout)
+    updateNoticeTimeout = 0
+  }
+}
+
+function handlePageShow() {
+  playMobileEntryAnimation()
+  resumePendingServiceWorkerUpdate()
+  checkForServiceWorkerUpdate()
 }
 
 function resetInterfaceScroll() {
@@ -145,11 +196,13 @@ function cancelPullToRefresh() {
 }
 
 onMounted(() => {
+  resumePendingServiceWorkerUpdate()
   nextTick(resetInterfaceScroll)
   nextTick(playMobileEntryAnimation)
+  window.addEventListener('focus', checkForServiceWorkerUpdate)
   window.addEventListener('online', syncNetworkStatus)
   window.addEventListener('offline', syncNetworkStatus)
-  window.addEventListener('pageshow', playMobileEntryAnimation)
+  window.addEventListener('pageshow', handlePageShow)
   document.addEventListener('visibilitychange', handleAppVisibilityChange)
   document.addEventListener('touchstart', startPullToRefresh, { passive: true })
   document.addEventListener('touchmove', movePullToRefresh, { passive: false })
@@ -158,9 +211,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('focus', checkForServiceWorkerUpdate)
   window.removeEventListener('online', syncNetworkStatus)
   window.removeEventListener('offline', syncNetworkStatus)
-  window.removeEventListener('pageshow', playMobileEntryAnimation)
+  window.removeEventListener('pageshow', handlePageShow)
   document.removeEventListener('visibilitychange', handleAppVisibilityChange)
   document.removeEventListener('touchstart', startPullToRefresh)
   document.removeEventListener('touchmove', movePullToRefresh)
@@ -168,6 +222,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('touchcancel', cancelPullToRefresh)
   window.cancelAnimationFrame(entryAnimationFrame)
   window.clearTimeout(entryAnimationTimeout)
+  window.clearTimeout(updateNoticeTimeout)
+  window.clearInterval(serviceWorkerUpdateInterval)
 })
 
 watch(() => route.fullPath, () => {
@@ -189,14 +245,13 @@ watch(() => route.fullPath, () => {
     <span class="pull-refresh-indicator__spinner" aria-hidden="true"></span>
     {{ refreshing ? 'Actualizando…' : pullDistance >= pullToRefreshThreshold ? 'Suelta para actualizar' : 'Desliza para actualizar' }}
   </div>
-  <div v-if="!isOnline || updateAvailable" class="pwa-notices" aria-live="polite">
+  <div v-if="!isOnline || updateNoticeVisible" class="pwa-notices" aria-live="polite">
     <p v-if="!isOnline" class="pwa-notice pwa-notice--offline" role="status">
       Sin conexión. Las operaciones que requieren el servidor no están disponibles; no hay almacenamiento ni sincronización offline.
     </p>
-    <div v-if="updateAvailable" class="pwa-notice pwa-notice--update" role="status">
-      <span>Hay una actualización disponible. Actualiza para cargar la nueva versión.</span>
-      <button type="button" @click="applyPwaUpdate">Actualizar ahora</button>
-    </div>
+    <p v-if="updateNoticeVisible" class="pwa-notice pwa-notice--update" role="status">
+      Se actualizó a una nueva versión del sistema
+    </p>
   </div>
   <div class="pwa-entry-surface" :class="{ 'pwa-entry-motion': entryMotionActive }">
     <RouterView />
