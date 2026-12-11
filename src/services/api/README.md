@@ -12,6 +12,5 @@ Los módulos de este directorio centralizan el acceso HTTP al backend. Las vista
 | `users.js` | Operaciones de usuarios. |
 | `auditoria.js` | Consulta y registro de exportaciones de auditoría. |
 | `dashboardAdmin.js` | Datos del dashboard administrativo. |
-| `status.js` | Estado de integración del backend. |
 
-Las responsabilidades reflejan los módulos existentes. Un cambio de organización debe conservar las importaciones actuales o actualizar sus consumidores en la misma modificación.
+Las vistas y los componentes importan las operaciones desde el módulo correspondiente a cada dominio.

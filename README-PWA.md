@@ -2,131 +2,55 @@
 
 ## Alcance
 
-La PWA distribuye la interfaz CAV instalable desde el origen HTTPS de Spring Boot. El frontend no implementa persistencia de operaciones sin conexión: las funciones operativas requieren el backend disponible.
-
-## Arquitectura
-
-```mermaid
-flowchart LR
-    Browser["Chrome / Edge / Safari"]
-    Manifest["manifest.webmanifest"]
-    SW["Service worker generado"]
-    Assets["Workbox precache: archivos estáticos"]
-    App["Vue 3 + Vue Router"]
-    API["Spring Boot /api"]
-
-    Browser --> Manifest
-    Browser --> SW
-    SW --> Assets
-    Browser --> App
-    App -->|HTTPS, mismas rutas| API
-    SW -. "No almacena ni intercepta respuestas de API" .-> API
-```
-
-`vite-plugin-pwa` genera `manifest.webmanifest` y `sw.js` durante el build. El helper `virtual:pwa-register` registra el service worker desde `src/App.vue`. El backend entrega el frontend y la API desde el mismo origen; el backend también incluye rutas SPA para `/operativo/**` y `/admin/**`.
+CAV puede instalarse como aplicación desde un origen HTTPS. La interfaz y las operaciones dependen del backend; la PWA no ofrece registro offline ni sincronización de operaciones.
 
 ## Manifest
 
-La fuente única del manifest es la propiedad `manifest` en `vite.config.js`. Sus campos incluyen `name`, `short_name`, `description`, `start_url`, `scope`, `display: standalone`, `orientation: portrait`, `lang: es-MX`, colores, iconos, capturas, categorías y atajos.
+La configuración fuente está en `vite.config.js`. `vite-plugin-pwa` genera `dist/manifest.webmanifest` durante el build.
 
-| Campo | Valor |
+| Propiedad | Valor |
 |---|---|
-| `id` | `/` |
-| `start_url` | `/` |
-| `scope` | `/` |
+| `id`, `start_url`, `scope` | `/` |
 | `display` | `standalone` |
 | `orientation` | `portrait` |
-| `theme_color` | `#24211f` |
-| `background_color` | `#24211f` |
+| `theme_color`, `background_color` | `#24211f` |
+| `lang` | `es-MX` |
+| `categories` | `business`, `productivity` |
 
-El archivo de `dist/manifest.webmanifest` es generado y no debe editarse manualmente. El HTML declara también el idioma `es-MX`, el título de la aplicación, el icono Apple y los metadatos de mosaico Windows.
+El manifest incluye iconos `any` de 192 × 192 y 512 × 512, un icono `maskable` de 512 × 512, dos accesos directos y las capturas siguientes:
 
-## Capturas y categorías
+| Archivo fuente | URL publicada | Dimensiones | Formato |
+|---|---|---:|---|
+| `public/assets/pwa/screenshots/cav-dashboard-wide.png` | `/assets/pwa/screenshots/cav-dashboard-wide.png` | 1440 × 810 | `wide` |
+| `public/assets/pwa/screenshots/cav-login-mobile.png` | `/assets/pwa/screenshots/cav-login-mobile.png` | 390 × 844 | Móvil |
 
-El manifest referencia capturas de la interfaz real para la ficha de instalación enriquecida:
+Las imágenes ubicadas bajo `public/assets/pwa/` se copian al directorio `dist/assets/pwa/`. `index.html` referencia el favicon, el icono Apple y la imagen del mosaico Windows.
 
-| Captura | Dimensiones | Form factor | Contenido |
-|---|---:|---|---|
-| `public/assets/pwa/screenshots/cav-dashboard-wide.png` | 1440 × 810 | `wide` | Dashboard administrativo. |
-| `public/assets/pwa/screenshots/cav-login-mobile.png` | 390 × 844 | — | Inicio de sesión en viewport móvil. |
+## Service worker
 
-Las imágenes se capturaron desde la aplicación compilada. El dashboard usa datos sintéticos y una identidad de prueba; no contiene credenciales ni datos operativos reales. `categories` declara `business` y `productivity`. Las capturas habilitan la presentación enriquecida cuando el navegador la soporta; su ausencia no sustituye los requisitos de instalación ni explica por sí sola el estado del certificado TLS.
+`src/App.vue` registra el service worker generado por Workbox. La configuración de `vite.config.js` activa `registerType: 'autoUpdate'`, `skipWaiting` y `clientsClaim`.
 
-## Iconos
+Workbox precachea recursos estáticos del build. No hay `runtimeCaching`, almacenamiento de respuestas `/api`, fallback de navegación offline ni cola de solicitudes. Las funciones que requieren el backend necesitan conexión.
 
-Los PNG publicados se copian desde los recursos generados bajo `src/images`; la aplicación consume las copias de `public/assets/pwa/`.
+Cuando un service worker nuevo se activa, la aplicación muestra durante dos segundos **Se actualizó a una nueva versión del sistema** y recarga para utilizar la versión nueva. Si la página está oculta, la notificación y la recarga esperan hasta que vuelva a estar visible. Mientras la aplicación está abierta, se comprueban actualizaciones cada minuto y al recuperar visibilidad o foco.
 
-| Recurso publicado | Fuente | Uso |
-|---|---|---|
-| `cav-icon-192.png` | `src/images/android/launchericon-192x192.png` | Icono PWA `any` de 192 × 192 y atajos. |
-| `cav-icon-512.png` | `src/images/android/launchericon-512x512.png` | Icono PWA `any` de 512 × 512. |
-| `cav-icon-maskable-512.png` | Variante derivada del icono Android 512 × 512 | `purpose: maskable`; fondo opaco y símbolo reducido dentro del área segura. |
-| `apple-touch-icon.png` | `src/images/ios/180.png` | Icono Apple de 180 × 180, enlazado desde `index.html`. |
-| `windows-tile-150.png` | `src/images/windows/Square150x150Logo.scale-100.png` | Imagen de mosaico heredado mediante `msapplication-TileImage`. |
-
-El favicon existente se conserva. Los demás tamaños iOS y las escalas Windows permanecen como fuentes; no se publican si la integración no los necesita. Los iconos de shortcuts reutilizan el icono CAV de 192 × 192.
-
-Los iconos actuales presentan un símbolo circular monocromo. La aceptación visual del diseño debe confirmarse con el equipo responsable de marca en los dispositivos de destino.
-
-## Service worker y actualización
-
-- `vite-plugin-pwa` utiliza `registerType: 'autoUpdate'`; Workbox descarga y activa el nuevo worker automáticamente.
-- Al activarse una actualización, la aplicación muestra durante dos segundos el aviso **Se actualizó a una nueva versión del sistema** y después recarga para usar los archivos nuevos. Si la aplicación está en segundo plano, espera a que vuelva a estar visible para mostrar el aviso y recargar. Mientras permanece abierta, comprueba si hay una versión nueva cada minuto y al volver a primer plano.
-- Workbox precachea el HTML de entrada, JavaScript, CSS, imágenes, iconos, fuentes y manifest publicados por el build.
-- `navigateFallback` está deshabilitado. Las rutas de aplicación no se sirven desde el shell precacheado cuando el navegador está desconectado.
-- No existe `runtimeCaching`, estrategia de caché para API, background sync ni cola de solicitudes.
-- No editar `dist/sw.js`, `dist/workbox-*.js` o los archivos generados; ejecutar el build para regenerarlos.
-
-## Caché y modo sin conexión
-
-La caché de Workbox se limita a recursos estáticos enumerados por el patrón `globPatterns`. Las peticiones `/api`, respuestas autenticadas, JWT, credenciales y datos operativos no se agregan a la caché ni a una cola offline.
-
-Si la conexión cae mientras la interfaz está abierta, se muestra un aviso. Las funciones que requieren el backend dejan de estar disponibles; CAV no guarda operaciones para sincronizarlas después. Si se intenta abrir o recargar la aplicación sin conexión, no se proporciona un fallback de navegación de la aplicación.
-
-El navegador conserva el JWT mediante el mecanismo ya existente: `localStorage`, con lectura de compatibilidad desde `sessionStorage`. El service worker no accede a ese almacenamiento. La contraseña no se persiste; el login puede conservar el nombre de usuario cuando se solicita.
+El estado de conexión se comunica en la interfaz. Perder conectividad no conserva operaciones para enviarlas posteriormente.
 
 ## Instalación
 
-La instalación exige HTTPS con certificado confiable en el host productivo. `localhost` constituye una excepción para desarrollo. Las rutas públicas `/assets/**`, `/manifest.webmanifest`, `/sw.js` y `/workbox-*.js` están permitidas por la configuración actual del backend.
+La instalación requiere servir la aplicación desde HTTPS con un certificado confiable. `localhost` es válido para desarrollo. En producción, el servidor publica desde el mismo origen el frontend, el manifest y los recursos de la PWA.
 
-### Chrome Android y tablets Android
+- **Chrome en Android:** abrir la aplicación y seleccionar **Instalar aplicación** o **Añadir a pantalla de inicio**, según la versión del navegador.
+- **Chrome en escritorio:** usar la opción de instalación disponible en el menú del navegador o el indicador de instalación de la barra de direcciones.
+- **Microsoft Edge en Windows:** abrir **Configuración y más > Aplicaciones > Instalar este sitio como una aplicación**.
+- **Safari en iOS o iPadOS:** abrir **Compartir > Añadir a pantalla de inicio**.
+- **Samsung Internet:** usar la opción de añadir la página a la pantalla de inicio, si está disponible en esa versión.
 
-1. Abrir la URL HTTPS publicada en Chrome.
-2. Esperar a que el manifest y el service worker terminen de cargar.
-3. Seleccionar **Instalar aplicación** o **Añadir a pantalla de inicio**, según la versión del navegador.
-4. Confirmar que el nombre y el icono de CAV aparecen correctamente.
+Los nombres y la disponibilidad de las opciones dependen del navegador y del sistema operativo.
 
-### Samsung Internet
+## Build y comprobación
 
-Abrir la URL HTTPS y utilizar la opción disponible en el menú **Añadir página a** o **Añadir a pantalla de inicio**. La etiqueta y disponibilidad de la opción dependen de la versión de Samsung Internet y del dispositivo.
-
-### Edge en Windows 11
-
-1. Abrir la URL HTTPS en Microsoft Edge.
-2. Abrir **Configuración y más > Aplicaciones > Instalar este sitio como una aplicación**.
-3. Confirmar el nombre y el icono y, si aplica, habilitar el acceso desde Inicio o la barra de tareas.
-
-### iOS y iPadOS
-
-En Safari, abrir la URL HTTPS, seleccionar **Compartir > Añadir a pantalla de inicio** y revisar el icono de 180 × 180. La instalación y las capacidades disponibles dependen de la versión del sistema operativo.
-
-## Comprobación de instalación y límites
-
-El build valida que el manifest, los iconos y el service worker se generen y puedan servirse en el entorno local. La validación de build no certifica que el diálogo de instalación aparezca en todos los navegadores.
-
-
-## Seguridad y autenticación
-
-- El servicio HTTP de aplicación y los recursos estáticos se publican por HTTPS en producción.
-- Las llamadas a `/api` siguen el cliente Axios, el bearer JWT, las rutas protegidas y los controles del backend existentes.
-- No se modifican login, logout, expiración, roles ni almacenamiento del token.
-- Workbox no cachea solicitudes ni respuestas de API.
-- El JWT existente en `localStorage` es accesible para JavaScript del mismo origen; la mitigación de XSS sigue siendo necesaria. Esta implementación no cambia el modelo actual de autenticación.
-- No se incluyen credenciales ni secretos en el manifest, los iconos o los archivos generados.
-
-## Build y despliegue
-
-Desde la raíz del repositorio frontend:
+Desde la raíz del frontend:
 
 ```powershell
 npm ci
@@ -135,7 +59,7 @@ npm run build
 .\build-cav.ps1
 ```
 
-`npm run build` genera `dist/`. El build integrado incorpora los recursos PWA al JAR en `cav-backend/backend-cav/target/cav.jar`. La transferencia y actualización en Windows Server se describen en [docs/server-deployment.md](docs/server-deployment.md). Después de publicar el nuevo JAR, la actualización del service worker depende de que el navegador obtenga la versión publicada desde el mismo origen HTTPS.
+`npm run build` genera `dist/`. El build integrado incorpora los recursos PWA al JAR en `cav-backend/backend-cav/target/cav.jar`. La transferencia y actualización en Windows se describen en [docs/server-deployment.md](docs/server-deployment.md). Después de publicar el nuevo JAR, la actualización del service worker depende de que el navegador obtenga la versión publicada desde el mismo origen HTTPS.
 
 ## Diagnóstico
 
